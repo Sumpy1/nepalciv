@@ -90,7 +90,7 @@ export function mount(ctx) {
   });
 
   // --- specialisation -------------------------------------------------------------------------------------------
-  const specBody = section(el, { title: "Who specialises in what", note: `Location quotient: the share of a metro's employed residents in the industry ÷ the U.S. share. ×2 means twice as concentrated as the country. Metros of ${count3(METRO_MIN)}+ people; the 15 most specialised are outlined on the map.` });
+  const specBody = section(el, { title: "Who specialises in what", note: `Location quotient: the share of a metro's employed residents in the industry ÷ the Nepal share. ×2 means twice as concentrated as the country. Metros of ${count3(METRO_MIN)}+ people; the 15 most specialised are outlined on the map.` });
   let industry = params.industry && jobInd.includes(params.industry) ? params.industry : "manufacturing";
   const indSel = selectBox(specBody, {
     label: "Industry", value: industry,
@@ -136,7 +136,7 @@ export function mount(ctx) {
     x: { label: "GDP per person", fmt: (v) => money(v), log: true },
     y: { label: "Population growth", fmt: (v) => fmtShort("signed", v) },
     size: { label: "Population", fmt: count3, max: 15, min: 2 },
-    refY: [{ v: n.growth ?? 0, label: `U.S. ${signedPct(n.growth)}` }],
+    refY: [{ v: n.growth ?? 0, label: `Nepal ${signedPct(n.growth)}` }],
     onHover: (p) => { link.hover(p ? rowsHighlight(metros, [p.row]) : null); bubbles.setHot(p ? p.key : null); table.setHot(p ? p.key : null, false); },
     onClick: (p) => app.selectCity(p.row.ref),
     onBrush: (set) => {
@@ -153,7 +153,7 @@ export function mount(ctx) {
   function brushSummary(sel) {
     const pop = sel.reduce((a, r) => a + (r.v.population || 0), 0);
     const gdp = sel.reduce((a, r) => a + (r.v.gdp || 0), 0);
-    return `<b>${sel.length}</b> metros selected · ${count3(pop)} people · ${money(gdp)} GDP (${pct(gdp / n.gdp)} of U.S.) ${frameBtn()}<button type="button" class="adv-mini" data-clear>Clear</button>`;
+    return `<b>${sel.length}</b> metros selected · ${count3(pop)} people · ${money(gdp)} GDP (${pct(gdp / n.gdp)} of Nepal) ${frameBtn()}<button type="button" class="adv-mini" data-clear>Clear</button>`;
   }
   brushInfo.addEventListener("click", (e) => { if (e.target.closest("[data-clear]")) { scatter.setSelected(null); link.base(specHighlight()); bubbles.setSelected(null); brushInfo.innerHTML = ""; } });
 
@@ -194,7 +194,7 @@ export function mount(ctx) {
     ], { key: "lq", dir: "desc" });
     specTable.setRows(list);
     const us = ratio(n.jobs?.[k], n.employed);
-    specInfo.innerHTML = `U.S.: <b>${pct(us)}</b> of employed residents (${count3(n.jobs?.[k])} people) work in ${esc(short(nation.industries[k]).toLowerCase())}.`;
+    specInfo.innerHTML = `Nepal: <b>${pct(us)}</b> of employed residents (${count3(n.jobs?.[k])} people) work in ${esc(short(nation.industries[k]).toLowerCase())}.`;
     if (!scatter.selected) link.base(specHighlight());
     indBars.setSelected(k === "public_admin" ? "government" : k);
     drawScatter();

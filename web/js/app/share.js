@@ -25,7 +25,7 @@ export const IMG_H = 900;
 export const CAPTION_H = 118;
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "Data: Census ACS, BEA, NOAA, USGS/MRLC, EIA, Natural Earth";
+const CREDIT = "Data: CBS Nepal 2021, NSO 2022/23, NLFS 2017/18, NDHS 2022, NPC MPI, geoBoundaries, ETOPO1, Natural Earth";
 
 async function copyText(text) {
   try {
