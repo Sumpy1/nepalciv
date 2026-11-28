@@ -162,6 +162,27 @@ INTERNET_BY_PROV = {
     "1": 42.0, "2": 24.6, "3": 56.1, "4": 50.4, "5": 37.9, "6": 25.3, "7": 34.8,
 }
 
+# Religion share by province, percent of population (CBS 2021 census).
+HINDU_BY_PROV    = {"1": 82.2, "2": 86.6, "3": 76.3, "4": 85.3, "5": 86.1, "6": 95.7, "7": 93.3}
+BUDDHIST_BY_PROV = {"1":  6.2, "2":  0.4, "3": 13.6, "4":  7.0, "5":  2.4, "6":  2.1, "7":  0.9}
+MUSLIM_BY_PROV   = {"1":  3.4, "2": 11.6, "3":  0.9, "4":  0.3, "5":  7.4, "6":  0.1, "7":  1.3}
+KIRAT_BY_PROV    = {"1":  8.1, "2":  0.1, "3":  0.3, "4":  0.1, "5":  0.1, "6":  0.0, "7":  0.0}
+
+# Main mother tongue (Nepali) share by province (CBS 2021 language table).
+NEPALI_SHARE_BY_PROV = {
+    "1": 48.9, "2":  8.0, "3": 75.8, "4": 83.4, "5": 46.2, "6": 96.7, "7": 93.0,
+}
+
+# Share of women aged 20-24 married by age 18 (NDHS 2022 - child marriage).
+CHILD_MARRIAGE_BY_PROV = {
+    "1": 30.7, "2": 42.5, "3": 11.9, "4": 15.0, "5": 25.5, "6": 21.9, "7": 28.1,
+}
+
+# Share of households receiving remittances from abroad (Nepal Living Standards Survey IV, 2022/23).
+REMITTANCE_HH_BY_PROV = {
+    "1": 42.0, "2": 29.1, "3": 23.9, "4": 48.1, "5": 39.4, "6": 36.6, "7": 29.0,
+}
+
 
 def districts_by_name() -> dict[str, dict]:
     """district name (lowercased, punctuation stripped) -> record."""

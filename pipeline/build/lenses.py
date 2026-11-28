@@ -13,8 +13,9 @@ import json
 
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
-from .census import (ELECTRIFICATION_BY_PROV, INTERNET_BY_PROV, PIPED_WATER_BY_PROV,
-                     districts_by_name, match)
+from .census import (BUDDHIST_BY_PROV, CHILD_MARRIAGE_BY_PROV, ELECTRIFICATION_BY_PROV,
+                     HINDU_BY_PROV, INTERNET_BY_PROV, MUSLIM_BY_PROV, NEPALI_SHARE_BY_PROV,
+                     PIPED_WATER_BY_PROV, REMITTANCE_HH_BY_PROV, districts_by_name, match)
 from .yields import NPR_PER_USD, PROVINCES
 
 REQUIRES = ["_world", "nepal_boundaries"]
@@ -132,6 +133,12 @@ def build() -> None:
     electricity = by_province_lookup({k: v / 100 for k, v in ELECTRIFICATION_BY_PROV.items()})
     piped_water = by_province_lookup({k: v / 100 for k, v in PIPED_WATER_BY_PROV.items()})
     internet    = by_province_lookup({k: v / 100 for k, v in INTERNET_BY_PROV.items()})
+    hindu       = by_province_lookup({k: v / 100 for k, v in HINDU_BY_PROV.items()})
+    buddhist    = by_province_lookup({k: v / 100 for k, v in BUDDHIST_BY_PROV.items()})
+    muslim      = by_province_lookup({k: v / 100 for k, v in MUSLIM_BY_PROV.items()})
+    nepali_speak = by_province_lookup({k: v / 100 for k, v in NEPALI_SHARE_BY_PROV.items()})
+    child_marriage = by_province_lookup({k: v / 100 for k, v in CHILD_MARRIAGE_BY_PROV.items()})
+    remittance  = by_province_lookup({k: v / 100 for k, v in REMITTANCE_HH_BY_PROV.items()})
 
     lenses = [
         {
@@ -240,6 +247,60 @@ def build() -> None:
             "source": "nlfs_2017_18",
             "description": "Share of a province's workforce in wholesale, retail, accommodation, food and transport (NLFS 2017/18).",
             "values": trade_share,
+            "note": "Per-province.",
+        },
+        {
+            "id": "hindu", "group": "people", "name": "Hindu share", "icon": "l-people", "emoji": "🕉️",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(hindu), "ramp": RAMP_RED, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share of the province's population recorded as Hindu in the CBS 2021 census (Nepal is the only Hindu-majority state in the world; Karnali has the highest share at 96%).",
+            "values": hindu,
+            "note": "Per-province.",
+        },
+        {
+            "id": "buddhist", "group": "people", "name": "Buddhist share", "icon": "l-people", "emoji": "☸️",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(buddhist), "ramp": RAMP_PURPLE, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share of the province's population recorded as Buddhist (CBS 2021). Concentrated in Bagmati (Newar / Tamang communities) and Koshi (Kirat).",
+            "values": buddhist,
+            "note": "Per-province.",
+        },
+        {
+            "id": "muslim", "group": "people", "name": "Muslim share", "icon": "l-people", "emoji": "☪️",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(muslim), "ramp": RAMP_TEAL, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share of the province's population recorded as Muslim (CBS 2021). Concentrated in the Terai: Madhesh 12%, Lumbini 7%.",
+            "values": muslim,
+            "note": "Per-province.",
+        },
+        {
+            "id": "nepali_speakers", "group": "people", "name": "Nepali as mother tongue", "icon": "l-people", "emoji": "🗣️",
+            "unit": "share of speakers", "format": "pct", "scale": "linear",
+            "domain": domain(nepali_speak), "ramp": RAMP_COOL_WARM, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share whose first language is Nepali (CBS 2021). Karnali 97% at the top; Madhesh only 8% (Maithili, Bhojpuri, Awadhi and Urdu dominate there).",
+            "values": nepali_speak,
+            "note": "Per-province.",
+        },
+        {
+            "id": "child_marriage", "group": "life", "name": "Child marriage", "icon": "l-life", "emoji": "👧",
+            "unit": "women 20-24, married by 18", "format": "pct", "scale": "linear",
+            "domain": domain(child_marriage), "ramp": RAMP_RED, "higher_is": "bad",
+            "source": "ndhs_2022",
+            "description": "Share of women aged 20-24 who were married before age 18 (NDHS 2022). Highest in Madhesh 43% and Koshi 31%; lowest in Bagmati 12%.",
+            "values": child_marriage,
+            "note": "Per-province.",
+        },
+        {
+            "id": "remittance", "group": "prosperity", "name": "Households getting remittance", "icon": "l-prosperity", "emoji": "💸",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(remittance), "ramp": RAMP_GREEN, "higher_is": "neutral",
+            "source": "nlss_iv_2022",
+            "description": "Share of households that received a cash or in-kind remittance in the past year (NLSS IV 2022/23). Gandaki tops the list at 48%; remittances equal ~22% of Nepal's GDP.",
+            "values": remittance,
             "note": "Per-province.",
         },
     ]
