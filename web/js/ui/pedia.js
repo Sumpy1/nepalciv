@@ -24,14 +24,14 @@ export function initPedia(data) {
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", "About this map")}
-      <p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and
+      <p><svg viewBox="0 0 60 72" width="14" height="17" style="vertical-align:-3px;margin-right:4px"><path fill="#003893" d="M0 0 L48 30 L12 30 L54 60 L0 60 Z"/><path fill="#dc143c" d="M3 3 L42 28 L10 28 L47 56 L3 56 Z"/><circle cx="13" cy="46" r="4" fill="#fff"/><circle cx="13" cy="17" r="3" fill="#fff"/></svg>
+      This is the real Federal Democratic Republic of Nepal, drawn like a strategy game. Nothing is invented: every tile, city and
       number comes from public data, listed under <i>Sources</i>.</p>
       <h4>How it's built</h4>
-      <p>The lower 48 states are projected (Albers equal-area) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
-      hexes, each ${data.world.grid.radius * 2} km corner to corner. Each hex belongs to the state and county under its centre.
-      Terrain comes from elevation samples inside each hex.</p>
-      <p><b>Cities</b> are the metropolitan and micropolitan areas published in the ACS 1-year estimates (the Census Bureau
-      includes areas of roughly 65,000+ people, so a few now fall slightly below that), placed at their principal city. Their numbers cover the whole metro area, not just the city proper.</p>
+      <p>Nepal is projected (Albers equal-area, standard parallels 27°N and 30°N) and cut into ${data.world.grid.cols}×${data.world.grid.rows}
+      hexes of ${data.world.grid.radius} km radius. Each hex belongs to the province and district under its centre.
+      Terrain comes from ETOPO1 elevation samples inside each hex: Terai lowlands, the middle hills, and the High Himalaya.</p>
+      <p><b>Cities</b> are the populated places in Nepal from the GeoNames country dump with a known population of 20,000 or more, placed at their true coordinates.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a state to open it ·
       / or ⌘K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
@@ -50,10 +50,7 @@ export function initPedia(data) {
       <p>Click any land hex without a city to open its state. A state's numbers are the state totals and medians from the
       same tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
       not the sum of its cities, so rural areas count too.</p>
-      <p><b>Ranks</b> ("#3 of 49") compare the 48 contiguous states and the District of Columbia; 1 is the largest. Alaska,
-      Hawaii and the territories are not mapped yet, so they are not ranked.</p>
-      <p>Metro areas that cross state lines (New York–Newark, Kansas City, Philadelphia…) are listed under every state they
-      touch, with their whole-metro numbers.</p>
+      <p><b>Ranks</b> ("#1 of 7") compare the seven provinces created by the 2015 constitution; 1 is the largest.</p>
       ${data.states ? "" : `<p class="muted">This data build has no states.json, so state panels show names and cities only.</p>`}`,
     Terrain: () => {
       const t = data.w?.tables || resolveTables(data.world.tables);
