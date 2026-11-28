@@ -13,9 +13,10 @@ import json
 
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
-from .census import (BUDDHIST_BY_PROV, CHILD_MARRIAGE_BY_PROV, ELECTRIFICATION_BY_PROV,
-                     HINDU_BY_PROV, INTERNET_BY_PROV, MUSLIM_BY_PROV, NEPALI_SHARE_BY_PROV,
-                     PIPED_WATER_BY_PROV, REMITTANCE_HH_BY_PROV, districts_by_name, match)
+from .census import (BUDDHIST_BY_PROV, CHILD_MARRIAGE_BY_PROV, DALIT_SHARE_BY_PROV,
+                     ELECTRIFICATION_BY_PROV, HINDU_BY_PROV, INTERNET_BY_PROV, MUSLIM_BY_PROV,
+                     NEPALI_SHARE_BY_PROV, NEWAR_SHARE_BY_PROV, PIPED_WATER_BY_PROV,
+                     REMITTANCE_HH_BY_PROV, SEX_RATIO_BY_PROV, districts_by_name, match)
 from .yields import NPR_PER_USD, PROVINCES
 
 REQUIRES = ["_world", "nepal_boundaries"]
@@ -139,6 +140,18 @@ def build() -> None:
     nepali_speak = by_province_lookup({k: v / 100 for k, v in NEPALI_SHARE_BY_PROV.items()})
     child_marriage = by_province_lookup({k: v / 100 for k, v in CHILD_MARRIAGE_BY_PROV.items()})
     remittance  = by_province_lookup({k: v / 100 for k, v in REMITTANCE_HH_BY_PROV.items()})
+    sex_ratio   = by_province_lookup(SEX_RATIO_BY_PROV)
+    dalit       = by_province_lookup({k: v / 100 for k, v in DALIT_SHARE_BY_PROV.items()})
+    newar       = by_province_lookup({k: v / 100 for k, v in NEWAR_SHARE_BY_PROV.items()})
+
+    # Climate zone per hex from ETOPO elevation band: 1 Terai (<700m), 2 hill (700-2500m),
+    # 3 mountain (>2500m). A 3-class categorical lens.
+    climate = [None] * size
+    for i in range(size):
+        if owner[i] < 0:
+            continue
+        e = elev_cells[i]
+        climate[i] = 1 if e < 700 else 2 if e < 2500 else 3
 
     lenses = [
         {
@@ -302,6 +315,42 @@ def build() -> None:
             "description": "Share of households that received a cash or in-kind remittance in the past year (NLSS IV 2022/23). Gandaki tops the list at 48%; remittances equal ~22% of Nepal's GDP.",
             "values": remittance,
             "note": "Per-province.",
+        },
+        {
+            "id": "sex_ratio", "group": "people", "name": "Sex ratio (males / 100 females)", "icon": "l-people", "emoji": "⚥",
+            "unit": "males per 100 females", "format": "float", "scale": "linear",
+            "domain": domain(sex_ratio), "ramp": RAMP_COOL_WARM, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Males per 100 females (CBS 2021). Madhesh > 100 (migrant labour returning); Gandaki 83.8 (Gurkha emigration leaves women-majority villages).",
+            "values": sex_ratio,
+            "note": "Per-province.",
+        },
+        {
+            "id": "dalit", "group": "people", "name": "Dalit population share", "icon": "l-people", "emoji": "🧑‍🤝‍🧑",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(dalit), "ramp": RAMP_PURPLE, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share recorded as Dalit in CBS 2021. Highest in Karnali 25% and Sudurpashchim 18%.",
+            "values": dalit,
+            "note": "Per-province.",
+        },
+        {
+            "id": "newar", "group": "people", "name": "Newar population share", "icon": "l-people", "emoji": "🏛️",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(newar), "ramp": RAMP_RED, "higher_is": "neutral",
+            "source": "cbs_2021",
+            "description": "Share recorded as Newar in CBS 2021. Bagmati 16% (Kathmandu Valley indigenous people); negligible elsewhere.",
+            "values": newar,
+            "note": "Per-province.",
+        },
+        {
+            "id": "climate", "group": "land", "name": "Climate zone", "icon": "l-land", "emoji": "🌦️",
+            "unit": "zone (1 Terai, 2 Hill, 3 Mountain)", "format": "int", "scale": "linear",
+            "domain": [1, 3], "ramp": RAMP_EARTH, "higher_is": "neutral",
+            "source": "etopo",
+            "description": "Nepal's three ecological belts from ETOPO1 elevation: 1 Terai (<700 m), 2 Hill (700–2500 m), 3 Mountain (>2500 m). Government statistics and crops map consistently onto these.",
+            "values": climate,
+            "note": "Per-hex.",
         },
     ]
 

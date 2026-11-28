@@ -183,6 +183,21 @@ REMITTANCE_HH_BY_PROV = {
     "1": 42.0, "2": 29.1, "3": 23.9, "4": 48.1, "5": 39.4, "6": 36.6, "7": 29.0,
 }
 
+# Sex ratio (males per 100 females) by province, CBS 2021.
+SEX_RATIO_BY_PROV = {
+    "1": 94.3, "2": 103.7, "3": 93.2, "4": 83.8, "5": 92.1, "6": 93.0, "7": 92.9,
+}
+
+# Dalit share of population by province (CBS 2021 caste/ethnicity table).
+DALIT_SHARE_BY_PROV = {
+    "1": 7.4, "2": 10.6, "3": 5.1, "4": 7.4, "5": 15.4, "6": 24.9, "7": 18.5,
+}
+
+# Newar share by province (urban Kathmandu Valley ethnic group).
+NEWAR_SHARE_BY_PROV = {
+    "1": 1.2, "2": 0.1, "3": 15.7, "4": 0.8, "5": 0.4, "6": 0.2, "7": 0.3,
+}
+
 
 def districts_by_name() -> dict[str, dict]:
     """district name (lowercased, punctuation stripped) -> record."""
