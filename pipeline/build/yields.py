@@ -88,12 +88,45 @@ NATION_EMPLOYED = round(NATION_POP * NATIONAL_EMPLOYMENT_RATE)
 GDP_YEAR = 2023
 
 INDUSTRIES = {
-    "agriculture": "Agriculture, forestry & fishing",
-    "industry": "Industry & construction",
-    "services": "Services, trade & tourism",
-    "government": "Public administration & education",
+    "agriculture":    "Agriculture, forestry & fishing",
+    "mining":         "Mining & quarrying",
+    "manufacturing":  "Manufacturing",
+    "utilities":      "Electricity, gas & water",
+    "construction":   "Construction",
+    "wholesale":      "Wholesale & retail trade",
+    "accommodation":  "Hotels & restaurants",
+    "transport":      "Transport & communications",
+    "finance":        "Finance & insurance",
+    "realestate":     "Real estate & professional",
+    "public_admin":   "Public administration",
+    "education":      "Education",
+    "health":         "Health & social services",
+    "other":          "Other services",
 }
 GDP_INDUSTRIES = list(INDUSTRIES)
+
+# Nepal GDP by broad industry, 2022/23 current prices (NSO Nepal National Accounts).
+# Shares sum to 1. Values are scaled to NATION_GDP_USD when written to nation.json.
+GDP_SHARES = {
+    "agriculture":   0.238,
+    "mining":        0.006,
+    "manufacturing": 0.051,
+    "utilities":     0.014,
+    "construction":  0.069,
+    "wholesale":     0.142,
+    "accommodation": 0.023,
+    "transport":     0.068,
+    "finance":       0.056,
+    "realestate":    0.108,
+    "public_admin":  0.062,
+    "education":     0.081,
+    "health":        0.023,
+    "other":         0.059,
+}
+
+
+def gdp_by_industry() -> dict:
+    return {k: round(NATION_GDP_USD * s) for k, s in GDP_SHARES.items()}
 
 
 def province_yields(code: str) -> dict:

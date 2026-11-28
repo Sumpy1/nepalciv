@@ -14,7 +14,7 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 from .yields import (GDP_INDUSTRIES, GDP_YEAR, INDUSTRIES, NATION_EMPLOYED, NATION_GDP_USD,
                      NATION_POP, NATIONAL_GROWTH_2011_2021, POP_2001, POP_2011, POP_2021,
-                     PROVINCES, YIELDS, nation_yields, province_yields)
+                     PROVINCES, YIELDS, gdp_by_industry, nation_yields, province_yields)
 
 REQUIRES = ["_world", "nepal_boundaries", "nepal_cities"]
 PRODUCES = ["cities.json", "nation.json"]
@@ -193,6 +193,7 @@ def build() -> None:
         "rent_burden": None,
         "gdp": round(NATION_GDP_USD),
         "gdp_year": GDP_YEAR,
+        "gdp_by_industry": gdp_by_industry(),
         "growth": NATIONAL_GROWTH_2011_2021,
         "growth_years": [2011, 2021],
         "pop_series": {"2001": POP_2001, "2011": POP_2011, "2021": POP_2021},
