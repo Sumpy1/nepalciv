@@ -148,7 +148,7 @@ const TEX_ALPHA = { far: 0.55, mid: 0.8, near: 1, close: 1 };
 function texFamily(w, i) {
   const cv = w.cover[i], rel = w.relief[i];
   if (cv === COVER.ICE) return "snow";
-  if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
+  if (rel >= 2) return rel === 3 || w.raw.elev[i] > 4500 ? "snowrock" : "rock";
   switch (cv) {
     case COVER.DECIDUOUS: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
     case COVER.SCRUB: return "sand";
@@ -675,8 +675,9 @@ function planCell(env, i) {
   // Snow from absolute height: the highest sample in the hex (world.json elev_max) catches ranges like the Sierra
   // Nevada whose mean is held down by their valleys. Arid ranges stay bare below ~3200 m.
   const emax = w.raw.elev_max ? w.raw.elev_max[i] : elev;
-  const snowy = cv === COVER.ICE || rel === 3 || (desert ? elev > 3000 || emax > 3200 : elev > 2400 || emax > 3000);
-  const alpine = rel === 3 || (rel === 2 && emax > 3500); // the tallest summits get the big snow-capped peak
+  // Nepal snow line is high (~5000 m): the Himalayas are full of 4000 m villages and terraced farms with no snow.
+  const snowy = cv === COVER.ICE || rel === 3 || (desert ? elev > 5000 || emax > 5500 : elev > 4500 || emax > 5500);
+  const alpine = rel === 3 || (rel === 2 && emax > 6000); // only true 6,000+ m summits get the peak sprite
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 

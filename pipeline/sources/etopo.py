@@ -4,7 +4,7 @@ from ..core.source import Source, SourceInfo
 
 # ETOPO1 (1 arc-minute) via NOAA ERDDAP, sampled every other point (~3.7 km) across Nepal.
 # Nepal spans ~26.3°N–30.5°N and ~80.0°E–88.2°E; the window adds a small margin for the map rectangle.
-STRIDE = 2
+STRIDE = 2  # ERDDAP throttles stride=1 for this window; stride=2 (~3.7 km) ships in seconds
 LAT, LON = (26, 31), (80, 89)
 URL = (
     "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.csv"

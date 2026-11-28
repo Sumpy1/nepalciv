@@ -18,7 +18,7 @@ from .yields import (NATION_EMPLOYED, NATIONAL_EMPLOYMENT_RATE, PROVINCE_POP_201
 REQUIRES = ["_world", "nepal_boundaries"]
 PRODUCES = ["states.json"]
 
-MIN_LABEL_KM, MAX_LABEL_KM = 14.0, 110.0
+MIN_LABEL_KM, MAX_LABEL_KM = 20.0, 60.0
 
 
 def label_anchor(grid: HexGrid, owner: list[int], s: int, name: str) -> dict | None:
@@ -51,7 +51,17 @@ def label_anchor(grid: HexGrid, owner: list[int], s: int, name: str) -> dict | N
             best = (score, c)
     pole = best[1]
     px, py = pts[pole]
-    size = max(MIN_LABEL_KM, min(MAX_LABEL_KM, grid.radius * 3.5 / max(len(name), 4)))
+    # Nepal provinces vary in shape; pick a label size that fits the province's own extent along
+    # the label's horizontal axis so long names (Sudurpashchim 13 chars) don't overflow.
+    pts_list = list(pts.values())
+    xs = [p[0] for p in pts_list]
+    ys = [p[1] for p in pts_list]
+    span_x = max(xs) - min(xs) + 2 * grid.radius
+    span_y = max(ys) - min(ys) + 2 * grid.radius
+    # Character width is ~0.78 ems; leave some margin so the label stays inside the province.
+    fit_width = 0.75 * span_x / max(len(name) * 0.78, 1)
+    fit_height = 0.4 * span_y
+    size = max(MIN_LABEL_KM, min(MAX_LABEL_KM, fit_width, fit_height))
     return {"x": round(px, 1), "y": round(py, 1), "angle": 0.0, "size": round(size, 1)}
 
 
