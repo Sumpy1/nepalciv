@@ -2,7 +2,7 @@
 
 Source: [github.com/Sumpy1/nepalciv](https://github.com/Sumpy1/nepalciv)
 
-![Hero: Nepal drawn as a 4X strategy map with painted hex terrain, provinces labelled and the Kathmandu banner](docs/images/hero.jpg)
+![Hero: Nepal drawn as a 4X strategy map with painted hex terrain, provinces labelled and the Kathmandu banner](docs/images/hero-nepal.jpg)
 
 A visualizer (not a game) that draws the real Federal Democratic Republic of Nepal like a turn-based
 strategy map. Hex terrain comes from ETOPO1 elevation. Provinces and districts come from the
@@ -16,11 +16,11 @@ projection and thresholds are rewritten for Nepal.
 
 <table>
   <tr>
-    <td><img src="docs/images/annapurna.jpg" alt="Annapurna massif at mid zoom: snow-capped peaks with Dhaulagiri, Annapurna I and Manaslu nameplates, Pokhara city banner"></td>
-    <td><img src="docs/images/lens-gdp.jpg" alt="GDP per capita lens: Bagmati coloured red (above $2000/person), Karnali coloured blue (around $900/person)"></td>
+    <td><img src="docs/images/annapurna-nepal.jpg" alt="Annapurna massif at mid zoom: snow-capped peaks with Dhaulagiri, Annapurna I and Manaslu nameplates, Pokhara city banner"></td>
+    <td><img src="docs/images/lens-gdp-nepal.jpg" alt="GDP per capita lens: Bagmati coloured red (above $2000/person), Karnali coloured blue (around $900/person)"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/lens-density.jpg" alt="Population density lens: Madhesh in the Terai darkest purple (densest), Karnali palest (sparsest)"></td>
+    <td><img src="docs/images/lens-density-nepal.jpg" alt="Population density lens: Madhesh in the Terai darkest purple (densest), Karnali palest (sparsest)"></td>
     <td></td>
   </tr>
 </table>
