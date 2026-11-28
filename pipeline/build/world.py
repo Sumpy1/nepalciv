@@ -365,8 +365,22 @@ def build() -> None:
     }
     # The frontend code reads "states" and "counties" keys. We populate them from provinces
     # and districts so the UI shell loads unchanged; later the UI is relabelled.
+    # Attach CBS district population to each world.counties entry where we have it, so
+    # the frontend's hex tooltip can show the district's population.
+    from .census import districts_by_name, match as match_district
+    cbs = districts_by_name()
     states_out = [{"fips": p["code"], "abbr": p["code"], "name": p["name"], "gid": p["gid"]} for p in provinces]
-    counties_out = [{"geoid": d["gid"], "name": d["name"], "state_fips": d["province_code"]} for d in districts]
+    counties_out = []
+    for d in districts:
+        rec = match_district(d["name"], cbs)
+        counties_out.append({
+            "geoid": d["gid"],
+            "name": d["name"],
+            "state_fips": d["province_code"],
+            "population": rec["pop"] if rec else None,
+            "literacy": rec["literacy"] if rec else None,
+            "mpi": rec.get("mpi") if rec else None,
+        })
     write_web(
         "world.json",
         {
