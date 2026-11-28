@@ -336,7 +336,8 @@ def build() -> None:
 
     by_river: dict[tuple, list] = {}
     for r in ne["rivers"]:
-        if r["rank"] > 8:
+        # Nepal's rivers are mostly tributaries in the Ganges basin; keep down to rank 10.
+        if r["rank"] > 10:
             continue
         line = [proj(lon, lat) for lon, lat in r["line"]]
         parts = clip_polyline(line, width, height)

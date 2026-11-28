@@ -15,13 +15,25 @@ PRODUCES = ["wonders.json"]
 
 # UNESCO World Heritage Sites in Nepal (4, all inscribed before 1997).
 UNESCO = [
-    {"id": "whs-kathmandu", "name": "Kathmandu Valley",       "lon": 85.3240, "lat": 27.7172, "kind": "cultural", "rank": 1,
-     "description": "A set of seven monument zones (durbar squares, Swayambhu, Boudha, Pashupatinath, Changu Narayan) inscribed 1979."},
-    {"id": "whs-lumbini",   "name": "Lumbini",                "lon": 83.2767, "lat": 27.4833, "kind": "cultural", "rank": 2,
-     "description": "The birthplace of the Buddha, inscribed 1997 as the Sacred Garden surrounding the Ashoka pillar."},
-    {"id": "whs-sagarmatha","name": "Sagarmatha National Park","lon": 86.8500, "lat": 27.9881, "kind": "natural",  "rank": 1,
+    {"id": "whs-ktm-durbar",  "name": "Kathmandu Durbar Square", "lon": 85.3078, "lat": 27.7042, "kind": "cultural", "rank": 1,
+     "description": "The old royal palace of the Kathmandu Kingdom; part of the Kathmandu Valley UNESCO inscription of 1979."},
+    {"id": "whs-patan-durbar","name": "Patan Durbar Square",    "lon": 85.3251, "lat": 27.6727, "kind": "cultural", "rank": 1,
+     "description": "The royal palace of the Patan (Lalitpur) Kingdom; Newar architecture at its densest."},
+    {"id": "whs-bkt-durbar",  "name": "Bhaktapur Durbar Square","lon": 85.4280, "lat": 27.6722, "kind": "cultural", "rank": 1,
+     "description": "The best-preserved of the three medieval Newar royal squares (Kathmandu Valley WHS)."},
+    {"id": "whs-pashupati",   "name": "Pashupatinath Temple",    "lon": 85.3486, "lat": 27.7106, "kind": "cultural", "rank": 1,
+     "description": "The riverside temple complex sacred to Shiva on the Bagmati (Kathmandu Valley WHS)."},
+    {"id": "whs-boudha",      "name": "Boudhanath Stupa",        "lon": 85.3620, "lat": 27.7215, "kind": "cultural", "rank": 1,
+     "description": "The great Mahayana stupa east of Kathmandu, sacred to Tibetan and Himalayan Buddhists."},
+    {"id": "whs-swayambhu",   "name": "Swayambhunath",           "lon": 85.2904, "lat": 27.7149, "kind": "cultural", "rank": 1,
+     "description": "The hilltop 'Monkey Temple' overlooking Kathmandu, one of the oldest Buddhist monuments in the valley."},
+    {"id": "whs-changu",      "name": "Changu Narayan",          "lon": 85.4290, "lat": 27.7156, "kind": "cultural", "rank": 1,
+     "description": "The oldest Hindu temple still in use in Nepal (5th-century Licchavi stonework)."},
+    {"id": "whs-lumbini",     "name": "Lumbini",                 "lon": 83.2767, "lat": 27.4833, "kind": "cultural", "rank": 1,
+     "description": "The birthplace of the Buddha, inscribed 1997 as the Sacred Garden around the Ashoka pillar."},
+    {"id": "whs-sagarmatha",  "name": "Sagarmatha National Park","lon": 86.8500, "lat": 27.9881, "kind": "natural",  "rank": 1,
      "description": "The Khumbu valley, Mount Everest and surrounding peaks; inscribed 1979."},
-    {"id": "whs-chitwan",   "name": "Chitwan National Park",  "lon": 84.3333, "lat": 27.5333, "kind": "natural",  "rank": 1,
+    {"id": "whs-chitwan",     "name": "Chitwan National Park",   "lon": 84.3333, "lat": 27.5333, "kind": "natural",  "rank": 1,
      "description": "The last subtropical lowland forest of the inner Terai; one-horned rhino and Bengal tiger. Inscribed 1984."},
 ]
 
