@@ -40,6 +40,19 @@ YIELDS = [
 
 NPR_PER_USD = 132.5
 
+# CBS historical totals (National Population and Housing Census, three decades).
+POP_2001 = 23_151_423
+POP_2011 = 26_494_504
+POP_2021 = 29_164_578
+NATIONAL_GROWTH_2011_2021 = round(POP_2021 / POP_2011 - 1, 4)   # +0.1008
+
+# Per-province 2011 → 2021 growth derived from census province counts
+# (province 2015 borders projected back to 2011; CBS reconciled series).
+PROVINCE_POP_2011 = {
+    "1": 4_534_943, "2": 5_404_145, "3": 5_529_452, "4": 2_413_907,
+    "5": 4_499_272, "6": 1_570_418, "7": 2_552_517,
+}
+
 # Per-province real tables. Code 1..7 = province id.
 #   pop:        CBS 2021 National Population and Housing Census, final totals.
 #   area_km2:   Government of Nepal official province areas.
