@@ -1,7 +1,7 @@
 """Small, dependency-free geometry helpers.
 
-Everything on the map lives in "map km": an Albers equal-area projection of the
-contiguous US, shifted so the top-left of the map is (0, 0) and y points *down*
+Everything on the map lives in "map km": a conformal/equal-area conic projection
+of Nepal, shifted so the top-left of the map is (0, 0) and y points *down*
 (like screen coordinates). Both the hex grid and the browser use this space.
 """
 
@@ -18,9 +18,14 @@ R_EARTH_KM = 6371.0088
 
 
 class Albers:
-    """Albers equal-area conic, standard USGS parameters for the lower 48."""
+    """Albers equal-area conic. Defaults suit Nepal (lat1=27, lat2=30, lat0=28.5, lon0=84).
 
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=37.5, lon0=-96.0):
+    Nepal spans ~26.3°N to 30.5°N and ~80.0°E to 88.2°E. Albers is equal-area and
+    its distortion is very low across these ~4° of latitude, so areas on the map
+    (hex sampling, land-cover shares) stay meaningful.
+    """
+
+    def __init__(self, lat1=27.0, lat2=30.0, lat0=28.5, lon0=84.0):
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
