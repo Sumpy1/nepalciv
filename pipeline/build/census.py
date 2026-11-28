@@ -230,8 +230,10 @@ def match(name: str, index: dict | None = None) -> dict | None:
     aliases = {
         "nawalparasieast": "nawalpur", "nawalparasiwest": "parasi",
         "nawalparasirukumwest": "westernrukum", "rukumwest": "westernrukum",
+        "rukumw": "westernrukum", "rukume": "rukumeast",
         "chitwan": "chitawan", "sindhuli": "sindhuli", "makwanpur": "makawanpur",
         "kailali": "kailali", "tehrathum": "terhathum",
+        "kapilvastu": "kapilbastu",
     }
     if k in aliases:
         return index.get(aliases[k])

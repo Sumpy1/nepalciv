@@ -129,7 +129,7 @@ export function mount(ctx) {
     options: [{ value: "lq", label: "Specialisation (chosen industry)" }, { value: "unemployment", label: "Unemployment" }, { value: "median_income", label: "Income" }, { value: "none", label: "None" }],
     onChange: (v) => { colorBy = v; drawScatter(); },
   });
-  segmented(scCtl, { label: "Metros", value: "big", options: [{ value: "big", label: `${count3(METRO_MIN)}+` }, { value: "all", label: "All" }], onChange: (v) => { allMetros = v === "all"; drawScatter(); } });
+  segmented(scCtl, { label: "Cities", value: "big", options: [{ value: "big", label: `${count3(METRO_MIN)}+` }, { value: "all", label: "All" }], onChange: (v) => { allMetros = v === "all"; drawScatter(); } });
   const legendEl = document.createElement("div");
   const scatter = createScatter(scBody, {
     points: [], height: 300,

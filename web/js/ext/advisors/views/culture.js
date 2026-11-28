@@ -173,7 +173,7 @@ export async function mount(ctx) {
       caption: "Counties by Amenities", rank: true, maxHeight: 240, search: "Search counties",
       rows: rows.filter((r) => (r.v.population || 0) >= 50000),
       columns: [
-        { key: "name", label: "County", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>` },
+        { key: "name", label: "District", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>` },
         { key: "amenities", label: "Index", value: (r) => r.v.amenities, text: (r) => r.v.amenities.toFixed(1), bar: { max: 130, color: "rgba(126,207,142,.3)" } },
         { key: "mhlth", label: "Distress", short: "Mental distress", value: (r) => r.v.mhlth, text: (r) => pct(r.v.mhlth), title: "Adults with 14+ poor mental-health days a month" },
         { key: "loneliness", label: "Lonely", value: (r) => r.v.loneliness, text: (r) => pct(r.v.loneliness), title: "Adults who feel lonely at least sometimes (not published for some states)", hideBelow: 400 },
@@ -243,7 +243,7 @@ export async function mount(ctx) {
       caption: "Disasters by state", rank: true, maxHeight: 240, search: "Search states",
       rows: sRows,
       columns: [
-        { key: "name", label: "State", align: "l", width: "minmax(0,1.4fr)", value: (r) => r.name, html: (r) => `${esc(r.name)}${r.row ? "" : ` <span class="sub">off map</span>`}` },
+        { key: "name", label: "Province", align: "l", width: "minmax(0,1.4fr)", value: (r) => r.name, html: (r) => `${esc(r.name)}${r.row ? "" : ` <span class="sub">off map</span>`}` },
         { key: "fema", label: "FEMA", short: "FEMA decl&shy;arations", value: (r) => r.fema, text: (r) => (fin(r.fema) ? int(r.fema) : "–") },
         { key: "nEvents", label: "$1B+ events", short: "$1B+ events", value: (r) => r.nEvents, text: (r) => (fin(r.nEvents) ? int(r.nEvents) : "–"), title: `NOAA billion-dollar events that touched the state, ${(noaa.years || []).join("–")}` },
         { key: "nCost", label: "Their cost", short: "Its share of the cost", value: (r) => r.nCost, text: (r) => money(r.nCost), bar: { max: Math.max(...sRows.map((r) => r.nCost || 0), 1), color: "rgba(232,119,74,.3)" }, title: `The state's share of those events' CPI-adjusted cost (${noaa.unit || "USD"})` },
@@ -261,7 +261,7 @@ export async function mount(ctx) {
       dCounty = createTable(dSec, {
         caption: "Counties by disaster declarations", rank: true, maxHeight: 240, search: "Search counties", rows,
         columns: [
-          { key: "name", label: "County", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>` },
+          { key: "name", label: "District", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>` },
           { key: "total", label: "Declared", value: (r) => r.dx[ci.total], text: (r) => int(r.dx[ci.total]), bar: { max: Math.max(...rows.map((r) => r.dx[ci.total] || 0), 1), color: "rgba(207,106,74,.3)" } },
           { key: "top", label: "Mostly", align: "l", width: "minmax(0,1fr)", hideBelow: 380, value: (r) => topType(r.dx), text: (r) => types.find((t) => t.id === topType(r.dx))?.name.split(/[ ,&]/)[0] || "–" },
           { key: "last", label: "Last", align: "l", width: "78px", value: (r) => r.dx[ci.last_date], text: (r) => r.dx[ci.last_date] || "–" },
@@ -286,7 +286,7 @@ export async function mount(ctx) {
         rows: recent,
         columns: [
           { key: "date", label: "Date", align: "l", width: "78px", value: (r) => r.date, text: (r) => r.date },
-          { key: "state", label: "State", align: "l", width: "38px", value: (r) => r.state, text: (r) => r.state },
+          { key: "state", label: "Province", align: "l", width: "38px", value: (r) => r.state, text: (r) => r.state },
           { key: "type", label: "What", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.title, html: (r) => `<i class="dot" style="background:${DIS_COLOR[r.type] || "#999"}"></i>${esc(titleCase(r.title))}`, tip: (r) => `DR-${r.disaster}: ${r.incident_type} · ${titleCase(r.title)}` },
           { key: "areas", label: "Areas", value: (r) => r.areas, text: (r) => (r.statewide ? "statewide" : int(r.areas)), title: "FEMA's designated areas (counties and tribal areas, including ones off the map)" },
         ],

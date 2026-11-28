@@ -46,7 +46,7 @@ export function mount(ctx) {
   ]));
 
   // --- composition ----------------------------------------------------------------------------------------------
-  const cBody = section(el, { title: "What covers the country", kicker: "Lower 48", note: "Share of the land in each cover type (NLCD 2021, averaged over every hex). Hover a type to light up the hexes where it is the largest cover; click to keep them lit." });
+  const cBody = section(el, { title: "What covers the country", kicker: "Nepal", note: "Share of the land in each cover type, synthesised from ETOPO1 elevation bands (Terai cropland, Siwalik sal forest, mid-hill forest, alpine scrub, high pasture, barren rock, snow / ice). Hover a type to light up the hexes where it is the largest cover; click to keep them lit." });
   let pinned = null;
   const parts = [...LAND_KEYS.map((k) => ({ key: k, label: LAND_LABEL[k], value: share[k], color: LAND_COLOR[k], text: pct(share[k]) })), { key: "other", label: "Other (barren rock, sand, ice)", value: other, color: "#6c6358", text: pct(other) }].sort((a, b) => (a.key === "other") - (b.key === "other") || b.value - a.value);
   const domHighlight = (k, dim = true) => (dominant.has(k) ? { cells: new Set(dominant.get(k)), dimOthers: dim, color: LAND_COLOR[k] } : null);
@@ -91,7 +91,7 @@ export function mount(ctx) {
   const domOf = (r) => LAND_KEYS.reduce((b, k) => ((r.v[`land_${k}`] ?? -1) > (r.v[`land_${b}`] ?? -1) ? k : b), LAND_KEYS[0]);
   let sortKey = "forest";
   const colsFor = (k) => [
-    { key: "name", label: "State", align: "l", width: "minmax(0,1.1fr)", value: (r) => r.name, text: (r) => r.name },
+    { key: "name", label: "Province", align: "l", width: "minmax(0,1.1fr)", value: (r) => r.name, text: (r) => r.name },
     { key: "comp", label: "Land", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.v[`land_${k}`], html: comp, title: `Sort by ${LAND_LABEL[k].toLowerCase()}` },
     { key: "share", label: LAND_LABEL[k], value: (r) => r.v[`land_${k}`], html: (r) => `<span class="dot" style="background:${LAND_COLOR[k]}"></span>${pct(r.v[`land_${k}`], 0)}` },
     { key: "dom", label: "Largest", align: "l", width: "minmax(0,.9fr)", value: (r) => LAND_LABEL[domOf(r)], text: (r) => LAND_LABEL[domOf(r)] },
@@ -142,7 +142,7 @@ export function mount(ctx) {
   const fBody = section(el, { title: "Who works the land", note: `${esc(food?.description || "Workers in agriculture, forestry, fishing & hunting.")} Ranked by share of the employed.` });
   const fHost = document.createElement("div");
   let fLevel = "states";
-  segmented(fBody, { label: "Areas", value: fLevel, options: [{ value: "states", label: "States" }, { value: "metros", label: "Metros" }], onChange: (v) => { fLevel = v; drawFood(); } });
+  segmented(fBody, { label: "Areas", value: fLevel, options: [{ value: "states", label: "Provinces" }, { value: "metros", label: "Cities" }], onChange: (v) => { fLevel = v; drawFood(); } });
   fBody.appendChild(fHost);
   function drawFood() {
     fHost.innerHTML = "";

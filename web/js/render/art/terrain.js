@@ -150,7 +150,7 @@ function texFamily(w, i) {
   if (cv === COVER.ICE) return "snow";
   if (rel >= 2) return rel === 3 || w.raw.elev[i] > 4500 ? "snowrock" : "rock";
   switch (cv) {
-    case COVER.DECIDUONepal: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
+    case COVER.DECIDUOUS: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
     case COVER.SCRUB: return "sand";
     case COVER.WETLAND: return "marsh";
     case COVER.URBAN: return "grass";

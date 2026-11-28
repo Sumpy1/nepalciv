@@ -60,8 +60,8 @@ export function buildData(app) {
 
   const srcTitle = new Map(sources.map((s) => [s.id, s]));
   const nat = nation.nation || {};
-  const vintage = nation.vintage || "ACS 1-year";
-  const countyVintage = counties?.vintage || "ACS 5-year";
+  const vintage = nation.vintage || "CBS Nepal 2021";
+  const countyVintage = counties?.vintage || "CBS 2021; NPC MPI 2021";
 
   // --- fields ---------------------------------------------------------------------------------------------------
   const F = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || "Economy", derived: !!o.derived });
@@ -189,7 +189,7 @@ export function buildData(app) {
   const landFields = LAND_KEYS.map((k) => F(`land_${k}`, LAND_LABEL[k], "pct", { unit: "share of land", source: "nlcd", group: "Land", description: `Share of the land in ${LAND_LABEL[k].toLowerCase()} (NLCD, mean over the area's hexes).`, lens: k === "forest" ? "forest" : k === "developed" ? "developed" : null }));
   const energyField = F("energy_mw", "Mapped power", "mw", { unit: "MW of mapped sites", source: "eia_860m", group: "Energy", description: "Capacity of the power sites mapped as resources (each type above its size threshold): not the total generating capacity." });
   const states_ = makeLevel({
-    id: "states", label: "States", noun: "state",
+    id: "states", label: "Provinces", noun: "province",
     rows: stateRows,
     fields: [F("name", "State", "text", { group: "Name" }), ...econFields("acs_1yr"), ...rollupFields(), F("land_km2", "Land area", "km2", { unit: "km²", source: "census_gazetteer", group: "Land", derived: true }), ...landFields, energyField],
     highlight: (rows) => ({ states: new Set(rows.map((r) => r.ref)) }),
@@ -210,7 +210,7 @@ export function buildData(app) {
   const metros = makeLevel({
     id: "metros", label: "Metros", noun: "metro",
     rows: metroRows,
-    fields: [F("name", "Metro", "text", { group: "Name" }), F("states", "States", "text", { group: "Name" }), F("kind", "Type", "text", { group: "Name", description: "Metropolitan (50,000+ urban core) or micropolitan area (OMB)." }), ...econFields("acs_1yr"), ...rollupFields(), F("land_km2", "Land area", "km2", { unit: "km²", source: "census_gazetteer", group: "Land", derived: true }), energyField],
+    fields: [F("name", "City", "text", { group: "Name" }), F("states", "Province", "text", { group: "Name" }), F("kind", "Type", "text", { group: "Name", description: "Metropolitan city, sub-metro or municipality (Nepal 2015 federal structure)." }), ...econFields("cbs_2021"), ...rollupFields(), F("land_km2", "Land area", "km2", { unit: "km²", source: "geo_boundaries", group: "Land", derived: true }), energyField],
     highlight: (rows, o = {}) => {
       const cells = new Set();
       for (const r of rows) for (const c of r.ref.footprint || [r.ref.cell]) cells.add(c);

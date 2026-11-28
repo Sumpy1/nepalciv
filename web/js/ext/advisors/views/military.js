@@ -127,7 +127,7 @@ export async function mount(ctx) {
       { key: "name", label: "Installation", align: "l", width: "minmax(0,1.9fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(compById.get(r.component)?.color || "#999")}"></i>${esc(r.name)}${r.joint ? ` <span class="sub">joint</span>` : ""}`, tip: (r) => `${r.name} · ${compById.get(r.component)?.name || r.component}${r.status !== "act" ? ` · ${STATUS[r.status] || r.status}` : ""}` },
       { key: "component", label: "Service", align: "l", width: "minmax(0,.9fr)", hideBelow: 400, value: (r) => compById.get(r.component)?.short, text: (r) => compById.get(r.component)?.short || r.component },
       { key: "tier", label: "Tier", align: "l", width: "46px", value: (r) => ({ major: 0, base: 1, site: 2 })[r.tier], text: (r) => TIER_LABEL[r.tier] || r.tier },
-      { key: "state", label: "State", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
+      { key: "state", label: "Province", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
       { key: "area", label: "Area", width: "minmax(0,.8fr)", value: (r) => r.area_km2, text: (r) => (fin(r.area_km2) ? `${count3(r.area_km2)} km²` : "–"), title: "Land inside the boundary (null: no boundary published)" },
     ],
     rows: [], sort: { key: "area", dir: "desc" },
@@ -264,7 +264,7 @@ export async function mount(ctx) {
     caption: "Largest military ranges", rank: true, maxHeight: 240,
     columns: [
       { key: "name", label: "Range", align: "l", width: "minmax(0,2fr)", value: (r) => r.name, html: (r) => `<i class="dot" style="background:${esc(compById.get(r.component)?.color || "#999")}"></i>${esc(r.name)}` },
-      { key: "state", label: "State", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
+      { key: "state", label: "Province", align: "l", width: "40px", value: (r) => r.state, text: (r) => r.state || "–" },
       { key: "area", label: "Area", width: "minmax(0,.9fr)", value: (r) => r.area_km2, text: (r) => `${count3(r.area_km2)} km²`, bar: { max: Math.max(...ranges.map((r) => r.area_km2 || 0), 1), color: "rgba(194,74,62,.3)" } },
     ],
     rows: ranges, sort: { key: "area", dir: "desc" },
@@ -282,7 +282,7 @@ export async function mount(ctx) {
   vBody.appendChild(vCtl);
   segmented(vCtl, {
     label: "Places", value: vLevel,
-    options: [{ value: "states", label: "States" }, { value: "metros", label: "Metros" }, ...(counties ? [{ value: "counties", label: "Counties" }] : [])],
+    options: [{ value: "states", label: "Provinces" }, { value: "metros", label: "Cities" }, ...(counties ? [{ value: "counties", label: "Districts" }] : [])],
     onChange: (v) => { vLevel = v; vTable.setRows(vRows()); },
   });
   const vRows = () => data.levels[vLevel].rows.filter((r) => fin(r.v.veterans_pct) && (vLevel !== "counties" || (r.v.population || 0) >= 10000));

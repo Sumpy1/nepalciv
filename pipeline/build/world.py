@@ -61,14 +61,14 @@ RELIEF_NOTE = (
 # Nepal rules synthesise land cover from mean elevation (metres above sea level), because
 # we don't ship a parsed landcover raster in this walking skeleton.
 COVER = [
-    (1, "forest_deciduous", "Terai forest / cropland", "#4f7a35", "Mean elevation under 300 m (Terai lowlands): a mix of sal forest and cultivation."),
-    (2, "forest_evergreen", "Subtropical forest", "#2f5a3a", "Mean elevation 300–1500 m (Siwaliks, lower hills): subtropical and hill forest."),
-    (3, "forest_mixed", "Mid-hill forest", "#43703f", "Mean elevation 1500–3000 m (middle hills): temperate broadleaf and conifer forest."),
-    (4, "scrub", "Alpine scrub", "#9fae7a", "Mean elevation 3000–4000 m: rhododendron scrub and alpine meadow."),
-    (5, "grassland", "High pasture", "#a9b35a", "Mean elevation 4000–4500 m: high pasture (yak country)."),
-    (9, "urban", "Urban", "#8a8378", "Hex overlapping one of Nepal's 15 largest cities (Kathmandu Valley, Pokhara, Terai cities)."),
-    (10, "barren", "Barren", "#bfae95", "Mean elevation 4500–5500 m: rock, scree and glacial moraine."),
-    (11, "ice", "Snow & ice", "#e8eef2", "Mean elevation above 5500 m: permanent snow and ice."),
+    (1, "forest_deciduous", "Siwalik sal forest", "#4f7a35", "Mean elevation 300–1500 m (Siwaliks, outer hills): sal and sub-tropical hill forest."),
+    (3, "forest_mixed",     "Mid-hill forest",    "#436d36", "Mean elevation 1500–3000 m (middle hills): temperate broadleaf and conifer forest."),
+    (4, "scrub",            "Alpine scrub",       "#9fae7a", "Mean elevation 3000–4000 m: rhododendron scrub and alpine meadow."),
+    (5, "grassland",        "High pasture",       "#a9b35a", "Mean elevation 4000–4500 m: high pasture (yak country)."),
+    (7, "cropland",         "Terai cropland",     "#c2b84e", "Mean elevation under 300 m (Terai lowlands): paddy, sugarcane and the East-West agricultural belt."),
+    (9, "urban",            "Urban",              "#8a8378", "Hex overlapping one of Nepal's 15 largest cities (Kathmandu Valley, Pokhara, Terai cities)."),
+    (10, "barren",          "Barren",             "#bfae95", "Mean elevation 4500–5500 m: rock, scree and glacial moraine."),
+    (11, "ice",             "Snow & ice",         "#e8eef2", "Mean elevation above 5500 m: permanent snow and ice."),
 ]
 COVER_NOTE = (
     "Land cover is synthesised from ETOPO1 elevation bands rather than a land-cover raster: this is a walking "
@@ -92,9 +92,9 @@ def cover_from_elevation(mean: float | None) -> int:
     if mean is None:
         return 0
     if mean < 300:
-        return 1  # Terai
+        return 7  # Terai cropland
     if mean < 1500:
-        return 2  # subtropical / lower hill forest
+        return 1  # Siwalik sal / subtropical forest
     if mean < 3000:
         return 3  # middle hill mixed forest
     if mean < 4000:
@@ -425,9 +425,9 @@ def build() -> None:
         if owner[i] < 0:
             continue
         cv = cover[i]
-        if cv == 1:   # Terai
-            pct["crop"][i] = 55; pct["forest"][i] = 30; pct["developed"][i] = 8; pct["grass"][i] = 7
-        elif cv == 2:  # Subtropical hill forest
+        if cv == 7:   # Terai cropland
+            pct["crop"][i] = 62; pct["forest"][i] = 22; pct["developed"][i] = 10; pct["grass"][i] = 6
+        elif cv == 1:  # Siwalik sal / subtropical hill forest
             pct["forest"][i] = 65; pct["crop"][i] = 20; pct["pasture"][i] = 10
         elif cv == 3:  # Mid-hill mixed forest
             pct["forest"][i] = 72; pct["pasture"][i] = 15; pct["crop"][i] = 10

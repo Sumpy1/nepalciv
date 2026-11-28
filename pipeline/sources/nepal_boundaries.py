@@ -28,6 +28,36 @@ BASE = "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/re
 PROVINCES_FILE = "geoBoundaries-NPL-ADM1.geojson"
 DISTRICTS_FILE = "geoBoundaries-NPL-ADM2.geojson"
 
+# geoBoundaries gbOpen (NPL) ships 75 ADM2 features; two polygons are duplicated with
+# the wrong shapeName, and another two carry a name that identifies a neighbouring
+# district. Fix them by stable shapeID, verified against the polygon centroid against
+# authoritative district centroids (CBS 2021 + NEHRC maps).
+RENAME_BY_GID = {
+    # "Bara" centred at 84.73, 27.27 is actually Parsa (Birgunj area).
+    "79688334B59716070388160": "Parsa",
+    # "Saptari" centred at 86.40, 26.75 is actually Siraha.
+    "79688334B4946100078623": "Siraha",
+    # "Jajarkot" centred at 81.71, 28.91 is actually Dailekh in central Karnali.
+    "79688334B23259783147235": "Dailekh",
+    # "Nawalapur" centred at 83.37, 27.60 is actually Rupandehi (Butwal / Bhairahawa).
+    "79688334B17767934844471": "Rupandehi",
+}
+
+# Common misspellings in the source's shapeName field, mapped to the CBS spelling.
+NAME_FIXES = {
+    "Baijura":           "Bajura",
+    "Dadeidhura":        "Dadeldhura",
+    "Kabherepalanchok":  "Kavrepalanchok",
+    "Synagja":           "Syangja",
+    "Tanahu":            "Tanahun",
+    "Chitawan":          "Chitawan",   # keep (CBS also uses this)
+    "Dhanusha":          "Dhanusa",
+    "Kapilbastu":        "Kapilvastu",
+    "Makawanpur":        "Makwanpur",
+    "Nawalparasi":       "Nawalparasi",  # unchanged; the one true Nawalparasi (West)
+}
+
+
 # Canonical province numbering from Nepal's 2015 constitution (names vary by dataset).
 PROVINCE_CODES = {
     "koshi": "1", "province no. 1": "1", "province 1": "1",
@@ -88,7 +118,12 @@ class NepalBoundaries(Source):
         districts = []
         for f in load_geojson(self.raw_dir / DISTRICTS_FILE):
             p = f["properties"]
+            gid = p.get("shapeID") or ""
             name = p.get("shapeName") or p.get("ADM2_EN") or p.get("name") or ""
+            # Apply the gid-based correction first (overrides duplicated / mislabelled names),
+            # then normalise to the CBS spelling.
+            name = RENAME_BY_GID.get(gid, name)
+            name = NAME_FIXES.get(name, name)
             rings = geojson_rings(f["geometry"])
             prov_code = "?"
             prov_name = None
@@ -102,7 +137,7 @@ class NepalBoundaries(Source):
                     prov_code = provinces[k]["code"]
                     prov_name = provinces[k]["name"]
             districts.append({
-                "gid": p.get("shapeID") or name,
+                "gid": gid or name,
                 "code": p.get("shapeISO") or name,
                 "name": name,
                 "province_code": prov_code,
