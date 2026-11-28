@@ -369,7 +369,8 @@ def build() -> None:
     # the frontend's hex tooltip can show the district's population.
     from .census import districts_by_name, match as match_district
     cbs = districts_by_name()
-    states_out = [{"fips": p["code"], "abbr": p["code"], "name": p["name"], "gid": p["gid"]} for p in provinces]
+    ABBR = {"1": "KO", "2": "MD", "3": "BA", "4": "GA", "5": "LU", "6": "KA", "7": "SW"}
+    states_out = [{"fips": p["code"], "abbr": ABBR.get(p["code"], p["code"]), "name": p["name"], "gid": p["gid"]} for p in provinces]
     counties_out = []
     for d in districts:
         rec = match_district(d["name"], cbs)

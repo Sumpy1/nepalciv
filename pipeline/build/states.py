@@ -65,6 +65,18 @@ def label_anchor(grid: HexGrid, owner: list[int], s: int, name: str) -> dict | N
     return {"x": round(px, 1), "y": round(py, 1), "angle": 0.0, "size": round(size, 1)}
 
 
+# Narrow provinces whose pole-of-inaccessibility stacks right under a neighbour's label;
+# nudge the label by (dx_km, dy_km) in map coordinates.
+LABEL_NUDGE_KM = {"2": (-40, 20)}  # Madhesh: slide west + further south into the Terai strip
+
+
+def _nudge(label, code):
+    if not label or code not in LABEL_NUDGE_KM:
+        return label
+    dx, dy = LABEL_NUDGE_KM[code]
+    return {**label, "x": round(label["x"] + dx, 1), "y": round(label["y"] + dy, 1)}
+
+
 def build() -> None:
     world = load_interim("_world")
     gadm = load_interim("nepal_boundaries")
@@ -79,9 +91,10 @@ def build() -> None:
         pop = rec["pop"] if rec else None
         emp = round(pop * NATIONAL_EMPLOYMENT_RATE) if pop else None
         y = province_yields(code)
+        abbr_map = {"1": "KO", "2": "MD", "3": "BA", "4": "GA", "5": "LU", "6": "KA", "7": "SW"}
         states.append({
             "fips": code,
-            "abbr": code,
+            "abbr": abbr_map.get(code, code),
             "name": meta["name"],
             "gid": meta.get("gid"),
             "population": pop,
@@ -103,7 +116,7 @@ def build() -> None:
             "growth": round(pop / PROVINCE_POP_2011[code] - 1, 4) if pop and code in PROVINCE_POP_2011 else None,
             "growth_years": [2011, 2021] if code in PROVINCE_POP_2011 else None,
             "ranks": {},
-            "label": label_anchor(grid, owner, i, meta["name"]),
+            "label": _nudge(label_anchor(grid, owner, i, meta["name"]), code),
             "land": None,
             "energy": None,
         })

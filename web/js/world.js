@@ -302,9 +302,10 @@ function computeStateLabels(w) {
     };
     let pick = bestFit(name);
     // Names that cannot be set at a readable size fall back to the postal code (capped, so it stays modest).
+    // Narrow provinces (Madhesh) get their abbr drawn at a guaranteed-readable size even if it slightly overflows.
     if (pick.size < 18 && states[s].abbr) {
-      pick = bestFit(states[s].abbr);
-      pick.size = Math.min(pick.size, 40);
+      const abbrPick = bestFit(states[s].abbr);
+      pick = { ...abbrPick, size: Math.max(22, Math.min(abbrPick.size, 40)) };
     }
     labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
   }
