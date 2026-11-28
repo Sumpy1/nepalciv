@@ -363,8 +363,22 @@ def build() -> None:
         line = [proj(lon, lat) for lon, lat in r["line"]]
         parts = clip_polyline(line, width, height)
         by_river.setdefault((r["name"], r["rank"]), []).extend(parts)
+    # Densify each hardcoded river so a bezier-ish curve sits inside the grid, not a straight
+    # line between widely-spaced waypoints that may jump across hills.
+    def densify_lonlat(pts, step_km=3.0):
+        out = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            x1, y1 = proj(*a)
+            x2, y2 = proj(*b)
+            n = max(1, int(math.dist((x1, y1), (x2, y2)) / step_km))
+            for i in range(1, n + 1):
+                t = i / n
+                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        return out
+
     for name, rank, waypoints in NEPAL_RIVERS:
-        line = [proj(lon, lat) for lon, lat in waypoints]
+        dense = densify_lonlat(waypoints, step_km=3.0)
+        line = [proj(lon, lat) for lon, lat in dense]
         parts = clip_polyline(line, width, height)
         by_river.setdefault((name, rank), []).extend(parts)
     rivers = []
@@ -376,8 +390,30 @@ def build() -> None:
             if len(pts) >= 2:
                 rivers.append({"name": name, "rank": rank, "pts": [round(v, 1) for p in pts for v in p]})
 
-    # --- empty per-cell pct (no land-cover raster in this build) --------------------------------
+    # --- synthetic per-cell land-cover percentages --------------------------------
+    # Derived from the elevation band (same rule as `cover`) so the art picks the right texture
+    # patches: Terai cells are heavily cropped, middle-hill cells are mostly forest, alpine cells
+    # are mostly barren, high Himalaya is snow. Urban cells (set below from cities.json) get a
+    # high `developed` share.
     pct = {k: [0] * grid.size for k in ("forest", "crop", "pasture", "grass", "shrub", "wetland", "developed")}
+    for i in range(grid.size):
+        if owner[i] < 0:
+            continue
+        cv = cover[i]
+        if cv == 1:   # Terai
+            pct["crop"][i] = 55; pct["forest"][i] = 30; pct["developed"][i] = 8; pct["grass"][i] = 7
+        elif cv == 2:  # Subtropical hill forest
+            pct["forest"][i] = 65; pct["crop"][i] = 20; pct["pasture"][i] = 10
+        elif cv == 3:  # Mid-hill mixed forest
+            pct["forest"][i] = 72; pct["pasture"][i] = 15; pct["crop"][i] = 10
+        elif cv == 4:  # Alpine scrub
+            pct["shrub"][i] = 60; pct["pasture"][i] = 25; pct["grass"][i] = 10
+        elif cv == 5:  # High pasture
+            pct["pasture"][i] = 55; pct["grass"][i] = 30; pct["shrub"][i] = 10
+        elif cv == 10:  # Barren
+            pct["grass"][i] = 5
+        elif cv == 11:  # Snow / ice
+            pct["grass"][i] = 2
 
     cover_table = [{"id": 0, "key": "none", "name": "None", "rule": "Water, foreign land or no elevation samples."}] + [
         {"id": cid, "key": key, "name": name, "color": color, "rule": rule}
