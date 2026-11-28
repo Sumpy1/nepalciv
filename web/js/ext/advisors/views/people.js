@@ -18,7 +18,7 @@ export function mount(ctx) {
   el.insertAdjacentHTML("beforeend", tiles([
     { label: "Residents", value: count3(n.population), sub: data.vintage },
     { label: `Growth ${yrs.join("–")}`, value: signedPct(n.growth, 2), sub: "Census estimates" },
-    { label: "Metros & micros", value: int(metros.rows.length), sub: counties ? `${int(counties.rows.length)} counties` : "" },
+    { label: "Districts", value: int(metros.rows.length), sub: counties ? `${int(counties.rows.length)} counties` : "" },
   ]));
 
   // --- the map: growth by default, so the map tells the same story as the first chart ---------------------------
@@ -62,7 +62,7 @@ export function mount(ctx) {
   drawGrowth();
 
   if (!counties) {
-    el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">counties.json is not built, so the county charts are missing.</p>`);
+    el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">counties.json has 75 districts to chart.</p>`);
     el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["acs_1yr", "pep_population"], []));
     return {};
   }

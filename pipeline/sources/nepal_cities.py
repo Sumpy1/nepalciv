@@ -14,7 +14,7 @@ from ..core.source import Source, SourceInfo
 
 URL = "https://download.geonames.org/export/dump/NP.zip"
 FILE = "NP.zip"
-MIN_POPULATION = 20_000
+MIN_POPULATION = 12_000
 # GeoNames feature codes we accept as cities / towns (P = populated places).
 CITY_CODES = {
     "PPL", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLC",   # capital, admin seats
