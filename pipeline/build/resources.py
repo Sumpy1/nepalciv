@@ -11,7 +11,7 @@ from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world"]
+REQUIRES = ["_world", "nepal_boundaries"]
 PRODUCES = ["resources.json"]
 
 TYPES = [
@@ -124,26 +124,48 @@ def build() -> None:
     proj = MapProjection(**world["projection"])
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
+    province_codes = world["states"]  # list of 7 codes in province index order
+    ABBR = {"1": "KO", "2": "MD", "3": "BA", "4": "GA", "5": "LU", "6": "KA", "7": "SW"}
+
+    def prov_abbr(cell_idx: int) -> str | None:
+        """Province abbreviation for a land cell, else None."""
+        if cell_idx < 0 or owner[cell_idx] < 0:
+            return None
+        return ABBR.get(province_codes[owner[cell_idx]])
 
     items = []
     for name, lon, lat, mw in HYDRO:
         c, x, y = snap(grid, owner, proj, lon, lat)
         if c < 0:
             continue
-        items.append({"type": "hydro", "name": name, "value": mw, "cell": c, "x": x, "y": y})
+        items.append({"type": "hydro", "name": name, "value": mw, "cell": c, "x": x, "y": y,
+                      "state": prov_abbr(c)})
     for src, tname in [(TEA, "tea"), (CARDAMOM, "cardamom"), (RICE, "rice"), (SUGARCANE, "sugarcane")]:
         for name, lon, lat, val in src:
             c, x, y = snap(grid, owner, proj, lon, lat)
             if c < 0:
                 continue
-            items.append({"type": tname, "name": name, "value": val, "cell": c, "x": x, "y": y})
+            items.append({"type": tname, "name": name, "value": val, "cell": c, "x": x, "y": y,
+                          "state": prov_abbr(c)})
 
+    # Build summary.national = per-type {value, count} that the Energy advisor consumes.
+    national = {}
     by_type = {}
     for it in items:
         by_type[it["type"]] = by_type.get(it["type"], 0) + 1
+        rec = national.setdefault(it["type"], {"value": 0, "count": 0})
+        rec["value"] += it.get("value") or 0
+        rec["count"] += 1
+    for t in national.values():
+        t["value"] = round(t["value"])
+
     print(f"    {len(items)} resource sites: " + ", ".join(f"{k} {v}" for k, v in by_type.items()))
     write_web("resources.json", {
         "vintage": "WRI GPP 1.3.0; NTCDB 2021; MoALD 2020/21",
         "types": TYPES,
         "items": items,
+        "summary": {
+            "national": national,
+            "note": "Totals of the mapped sites only. Hydropower sum excludes plants below 10 MW.",
+        },
     })
