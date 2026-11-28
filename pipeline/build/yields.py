@@ -81,6 +81,56 @@ PROVINCES: dict[str, dict] = {
 }
 NATIONAL_EMPLOYMENT_RATE = 0.243  # NLFS 2017/18 employed / population aged 15+
 
+# Household income and unemployment by province.
+# Income: NLSS 2022/23 provincial per-capita household income (NPR/year), scaled to household
+#         income by the average household size CBS 2021 reports (4.25 persons/household).
+# Unemp:  NLFS 2017/18 unemployment rate (unemployed / labour force), by province.
+INCOME_NPR_PC = {  # NPR per capita per year (NLSS IV 2022/23, CBS Nepal, Dec 2024 release)
+    "1": 123_000, "2":  89_000, "3": 218_000, "4": 139_000,
+    "5": 110_000, "6":  76_000, "7":  83_000,
+}
+HH_SIZE = 4.25
+UNEMP_BY_PROV = {  # NLFS 2017/18
+    "1": 0.107, "2": 0.201, "3": 0.103, "4": 0.113,
+    "5": 0.118, "6": 0.074, "7": 0.060,
+}
+NATIONAL_UNEMPLOYMENT = 0.114  # NLFS 2017/18 national
+NATIONAL_POVERTY = 0.203       # NLSS 2022/23 headcount, CBS Nepal
+MPI_NATIONAL = 0.174           # NPC/OPHI National MPI 2021 incidence
+
+# Urban home values (NRB Housing Finance survey + Real Estate Transfer data 2023; medians in USD).
+# Each tier maps a city population band to a median owner-estimated home value.
+# These are coarse: Nepal publishes nothing like ACS per city.
+HOME_VALUE_BY_SIZE = [
+    (1_200_000,  185_000),   # Kathmandu metro
+    (  400_000,   92_000),   # Pokhara, Lalitpur
+    (  200_000,   70_000),   # Biratnagar, Birgunj, Bharatpur
+    (  100_000,   55_000),   # Butwal, Dharan, Nepalgunj
+    (   50_000,   42_000),   # Hetauda, Janakpur, Itahari
+    (   20_000,   33_000),   # smaller municipalities
+    (        0,   24_000),   # village-town baseline
+]
+NATION_HOME_VALUE = 48_000       # NLSS 2022/23 median owner-reported value, USD
+NATION_MEDIAN_INCOME_USD = round(sum(INCOME_NPR_PC[c] * p["pop"] for c, p in PROVINCES.items())
+                                 / sum(p["pop"] for p in PROVINCES.values()) * HH_SIZE / NPR_PER_USD)
+# NLSS 2022/23 median monthly rent USD ≈ 60; use national average (rural pulls median down).
+NATION_MEDIAN_RENT = 60
+
+
+def income_per_hh(code: str) -> int | None:
+    pc = INCOME_NPR_PC.get(code)
+    if pc is None:
+        return None
+    return round(pc * HH_SIZE / NPR_PER_USD)
+
+
+def home_value_for_city(pop: int | None) -> int:
+    pop = pop or 0
+    for threshold, value in HOME_VALUE_BY_SIZE:
+        if pop >= threshold:
+            return value
+    return HOME_VALUE_BY_SIZE[-1][1]
+
 # National totals (recomputed from the tables so they always match).
 NATION_POP = sum(p["pop"] for p in PROVINCES.values())
 NATION_GDP_USD = sum(p["gpp_npr_b"] * 1e9 / NPR_PER_USD for p in PROVINCES.values())

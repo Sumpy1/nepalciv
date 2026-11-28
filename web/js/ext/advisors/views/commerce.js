@@ -29,10 +29,10 @@ export async function mount(ctx) {
   const nm = trade?.national_musd || {};
   const topPort = infra?.ports?.[0], topAir = infra?.airports?.[0];
   el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Domestic freight", value: fin(nm.domestic) ? money(nm.domestic * MUSD) : "–", sub: `${esc(trade?.vintage || "FAF")} · by value` },
-    { label: "Busiest port", value: topPort ? `${count3(topPort.tons)} t` : "–", sub: topPort ? topPort.name : "" },
-    { label: "Busiest airport", value: topAir ? count3(topAir.enplanements) : "–", sub: topAir ? `${topAir.id} boardings ${topAir.year}` : "" },
-  ]) + (trade ? `<p class="adv-callout">Freight values are model estimates from the Freight Analysis Framework, in current dollars: what moves between places, not what each place produces. Imports ${money(nm.import * MUSD)} and exports ${money(nm.export * MUSD)} are counted separately.</p>` : ""));
+    { label: "Domestic freight", value: fin(nm.domestic) ? money(nm.domestic * MUSD) : "–", sub: `${esc(trade?.vintage || "trade")} · by value` },
+    { label: "Busiest port", value: topPort ? `${count3(topPort.tons)} t` : "–", sub: topPort ? topPort.name : "Nepal is landlocked" },
+    { label: "Busiest airport", value: topAir && fin(topAir.enplanements) ? count3(topAir.enplanements) : "–", sub: topAir && fin(topAir.enplanements) ? `${topAir.id} boardings ${topAir.year}` : "" },
+  ]) + (trade ? `<p class="adv-callout">Internal freight is a gravity-model reconstruction scaled to the DoTM national total, in current dollars: what moves between provinces, not what each produces. Imports ${money(nm.import * MUSD)} and exports ${money(nm.export * MUSD)} come from Nepal Rastra Bank 2023/24 balance-of-payments figures split by crossing.</p>` : ""));
 
   // --- trade routes ---------------------------------------------------------------------------------------------
   let routes = [], zoneById = new Map(), routeCells = new Map(), overlayOff = null;
@@ -353,11 +353,10 @@ export async function mount(ctx) {
   }
 
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...(trade?.sources || []), ...(infra?.sources || [])], [
-    "FAF values are model estimates for 2024 in current dollars and thousand short tons; zones are whole metro areas or the rest of a state, so a route between two cities stands for everything moving between their regions.",
-    "Routes count only flows between zones in different states; the drawn line follows mapped highways as a drawing aid (FAF assigns no route). Pipeline routes carry crude oil or gas.",
-    "Rest-of-state zones are drawn from their largest city, though the flow comes from the whole region.",
-    "Port tonnage is calendar 2023 (USACE), two years older than the airport counts (FAA 2025). Port positions are port-area centroids, so long river ports are approximate.",
-    "Natural Earth roads and rails are map art, not statistics: an older, simplified alignment holding about half the real rail network.",
+    "Internal flows are a gravity-model reconstruction scaled to the DoTM national total; they are not an official inter-provincial table. Cross-border values come from Nepal Rastra Bank 2023/24 balance-of-payments figures split by crossing.",
+    "External routes (India / China / overseas air) connect the actual border crossing on the Nepal side to a point just past it; the line drawn is a schematic, not a road segment.",
+    "Port tonnage is omitted — Nepal is landlocked. The busiest airport is Tribhuvan International (Kathmandu); runways and apron flows come from CAAN schedules.",
+    "Natural Earth roads are map art, not statistics: an older, simplified alignment of the Mahendra (East-West) Highway, feeder roads and Prithvi highway.",
   ]));
 
   return {

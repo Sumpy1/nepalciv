@@ -269,8 +269,12 @@ def check_trade(r: Report, tr):
         r.note("trade", "trade.json: missing (optional)")
         return
     routes = tr.get("routes", []) or []
-    total = sum(r_.get("value") or 0 for r_ in routes)
-    r.pass_("trade", f"{len(routes)} cross-border routes, {total:.1f} USD billion / year total")
+    zones = tr.get("zones", []) or []
+    n = tr.get("national_musd") or {}
+    gw = [r_ for r_ in routes if r_.get("gateway")]
+    total_b = sum(r_.get("value_musd") or 0 for r_ in routes) / 1000
+    r.pass_("trade", f"{len(routes)} routes across {len(zones)} zones, {len(gw)} border gateways, "
+            f"${total_b:.1f}B total; NRB: imp ${n.get('import',0)/1000:.1f}B, exp ${n.get('export',0)/1000:.1f}B")
 
 
 def main() -> int:

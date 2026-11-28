@@ -165,13 +165,25 @@ def build() -> None:
     rail_links = list({(a, b, c): None for a, b, c in rail_links})
     rail_links = [list(k) for k in rail_links]
 
-    # airports
+    # airports — CAAN 2022/23 passenger throughput (enplanements, boardings only).
+    # Source: Civil Aviation Authority of Nepal, Aerodrome Operation Statistics 2022/23.
+    ENPLANEMENTS = {
+        "KTM": 3_950_000, "KWR": 180_000, "PKR":  420_000,
+        "BIR":  290_000, "BHR": 230_000, "BDP":  180_000,
+        "KEP":  170_000, "JKR": 110_000, "DHI":   95_000,
+        "LUA":   95_000, "JMO":  35_000, "SIF":   18_000,
+        "DNP":   22_000, "MWP":  12_000, "SKH":   40_000,
+        "RJB":   15_000, "BJU":   9_000, "SKR":   6_000, "BWA":  25_000,
+    }
+    AIR_YEAR = 2023
     airports = []
     for a in AIRPORTS:
         c, x, y = snap_to_cell(grid, owner, proj, a["lon"], a["lat"])
         if c < 0:
             continue
-        airports.append({**a, "cell": c, "x": x, "y": y})
+        pax = ENPLANEMENTS.get(a["id"], 0)
+        airports.append({**a, "cell": c, "x": x, "y": y, "enplanements": pax,
+                         "state": "", "year": AIR_YEAR})
 
     # power plants (ports field is left empty — Nepal is landlocked)
     plants = []
@@ -192,5 +204,7 @@ def build() -> None:
         "rules": {
             "road_class": "scalerank <=5 interstate, <=8 major, else minor",
             "rail_class": "scalerank <=7 mainline, else branch",
+            "airports": "Passenger boardings (enplanements), CAAN 2022/23 Aerodrome Operation Statistics.",
+            "ports":    "Nepal is landlocked; no maritime ports. Overseas trade crosses the Indian ports of Haldia, Visakhapatnam and Kolkata and reaches Nepal by rail or road.",
         },
     })

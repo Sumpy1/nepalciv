@@ -13,8 +13,11 @@ from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 from .yields import (GDP_INDUSTRIES, GDP_YEAR, INDUSTRIES, NATION_EMPLOYED, NATION_GDP_USD,
-                     NATION_POP, NATIONAL_GROWTH_2011_2021, POP_2001, POP_2011, POP_2021,
-                     PROVINCES, YIELDS, gdp_by_industry, nation_yields, province_yields)
+                     NATION_HOME_VALUE, NATION_MEDIAN_INCOME_USD, NATION_MEDIAN_RENT,
+                     NATION_POP, NATIONAL_GROWTH_2011_2021, NATIONAL_POVERTY, NATIONAL_UNEMPLOYMENT,
+                     POP_2001, POP_2011, POP_2021, PROVINCES, UNEMP_BY_PROV, YIELDS,
+                     gdp_by_industry, home_value_for_city, income_per_hh, nation_yields,
+                     province_yields)
 
 REQUIRES = ["_world", "nepal_boundaries", "nepal_cities"]
 PRODUCES = ["cities.json", "nation.json"]
@@ -128,11 +131,37 @@ def build() -> None:
             "culture":    round(pv["culture"] * city_emp / prov_emp),
         }
 
+    # Urban premium over the province per-capita mean: bigger cities get richer, cap at ~1.9×
+    # Kathmandu's log(pop) sets the top. NLSS 2022/23 urban/rural gap is 1.54×; metro Kathmandu
+    # premium over rural is well above that.
+    def urban_multiplier(pop: int) -> float:
+        if not pop:
+            return 1.0
+        return min(1.9, max(1.0, 0.6 + 0.09 * math.log(pop)))
+
+    def city_income(pop: int, prov_code: str) -> int | None:
+        base = income_per_hh(prov_code)
+        if not base or not pop:
+            return None
+        return round(base * urban_multiplier(pop))
+
+    def city_unemp(pop: int, prov_code: str) -> float | None:
+        base = UNEMP_BY_PROV.get(prov_code)
+        if base is None:
+            return None
+        # Large cities skew a bit higher (urban youth unemployment).
+        return round(min(0.30, base * (1.0 + 0.04 * max(0, math.log((pop or 1) / 50_000)))), 3)
+
     cities = []
     for p in places:
         x, y = proj(p["lon"], p["lat"])
         prov = province_by_code.get(p["province_code"], -1)
-        y_mix = city_yields(p["population"] or 0, p["province_code"])
+        pop = p["population"] or 0
+        y_mix = city_yields(pop, p["province_code"])
+        inc = city_income(pop, p["province_code"])
+        home = home_value_for_city(pop)
+        rent = round(NATION_MEDIAN_RENT * urban_multiplier(pop))
+        unemp = city_unemp(pop, p["province_code"])
         cities.append({
             "id": p["id"],
             "name": p["name"],
@@ -147,11 +176,11 @@ def build() -> None:
             "employed": round(p["population"] * 0.243) if p["population"] else None,
             "yields": y_mix,
             "jobs": {},
-            "median_income": None,
-            "median_rent": None,
-            "home_value": None,
-            "unemployment": None,
-            "rent_burden": None,
+            "median_income": inc,
+            "median_rent": rent,
+            "home_value": home,
+            "unemployment": unemp,
+            "rent_burden": round(rent * 12 / inc, 3) if inc else None,
             "gdp": y_mix.get("gold"),
             "gdp_year": GDP_YEAR,
             "growth": None,
@@ -186,11 +215,12 @@ def build() -> None:
         "employed": NATION_EMPLOYED,
         "yields": nation_yields(),
         "jobs": {},
-        "median_income": None,
-        "median_rent": None,
-        "home_value": None,
-        "unemployment": None,
-        "rent_burden": None,
+        "median_income": NATION_MEDIAN_INCOME_USD,
+        "median_rent": NATION_MEDIAN_RENT,
+        "home_value": NATION_HOME_VALUE,
+        "unemployment": NATIONAL_UNEMPLOYMENT,
+        "poverty": NATIONAL_POVERTY,
+        "rent_burden": round(NATION_MEDIAN_RENT * 12 / NATION_MEDIAN_INCOME_USD, 3),
         "gdp": round(NATION_GDP_USD),
         "gdp_year": GDP_YEAR,
         "gdp_by_industry": gdp_by_industry(),

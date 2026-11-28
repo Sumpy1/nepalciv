@@ -22,9 +22,15 @@ import { initHelp } from "./app/help.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
+// Data files are rebuilt whenever the pipeline runs; use the page's cache-bust query so stale
+// JSON never pins the app to a previous build.
+const DATA_VERSION = (() => {
+  try { return new URL(import.meta.url).searchParams.get("v") || "0"; } catch { return "0"; }
+})();
+
 async function loadJSON(name, optional = false) {
   try {
-    const r = await fetch(`data/${name}.json`);
+    const r = await fetch(`data/${name}.json?v=${DATA_VERSION}`);
     if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
     return await r.json();
   } catch (err) {

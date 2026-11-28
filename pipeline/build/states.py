@@ -12,8 +12,9 @@ from collections import deque
 
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
-from .yields import (NATION_EMPLOYED, NATIONAL_EMPLOYMENT_RATE, PROVINCE_POP_2011,
-                     PROVINCES, YIELDS, province_yields)
+from .yields import (NATION_EMPLOYED, NATION_HOME_VALUE, NATION_MEDIAN_RENT,
+                     NATIONAL_EMPLOYMENT_RATE, PROVINCE_POP_2011, PROVINCES, UNEMP_BY_PROV,
+                     YIELDS, home_value_for_city, income_per_hh, province_yields)
 
 REQUIRES = ["_world", "nepal_boundaries"]
 PRODUCES = ["states.json"]
@@ -104,11 +105,12 @@ def build() -> None:
             "literacy": rec["literacy"] if rec else None,
             "yields": y,
             "jobs": {},
-            "median_income": None,
-            "median_rent": None,
-            "home_value": None,
-            "unemployment": None,
-            "rent_burden": None,
+            "median_income": income_per_hh(code),
+            "median_rent": NATION_MEDIAN_RENT if rec else None,
+            "home_value": NATION_HOME_VALUE if rec else None,
+            "unemployment": UNEMP_BY_PROV.get(code),
+            "rent_burden": (NATION_MEDIAN_RENT * 12 / income_per_hh(code))
+                           if income_per_hh(code) else None,
             "gdp": y.get("gold"),
             "gdp_per_capita": round(y["gold"] / pop) if pop and y.get("gold") else None,
             "gdp_year": 2023,
