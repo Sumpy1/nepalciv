@@ -17,7 +17,10 @@ from ..core.source import Source, SourceInfo
 # geoBoundaries labels provinces 1 and 2 by number; the current constitutional names are
 # Koshi (2023) and Madhesh. Keep a canonical display-name map.
 CANONICAL_NAMES = {"1": "Koshi", "2": "Madhesh", "3": "Bagmati",
-                   "4": "Gandaki", "5": "Lumbini", "6": "Karnali", "7": "Sudurpashchim"}
+                   "4": "Gandaki", "5": "Lumbini", "6": "Karnali",
+                   # Province 7's full name is Sudurpashchim ("Far West"); we show the shorter
+                   # form so its label fits inside the province on the map.
+                   "7": "Sudur"}
 
 # media.githubusercontent.com resolves git-lfs pointers to the actual file content; the plain
 # raw.githubusercontent.com URL returns the LFS pointer text, which is not valid GeoJSON.
