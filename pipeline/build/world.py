@@ -334,6 +334,27 @@ def build() -> None:
         c = grid.cell_at(*pt)
         return c >= 0 and water[c] == LAND
 
+    # Nepal's major rivers (Koshi/Gandaki/Karnali/Bagmati/Mahakali and tributaries) traced by
+    # key waypoints from headwaters to where they cross into India. Natural Earth 1:50m does
+    # not carry these clearly inside Nepal; hardcoding the trunks gives the map a legible
+    # hydrology layer. Coordinates from Wikipedia river maps + OSM major-river polylines.
+    NEPAL_RIVERS = [
+        ("Mahakali",  3, [(80.17,30.10), (80.28,29.60), (80.32,29.20), (80.35,28.90), (80.45,28.70), (80.55,28.55), (80.72,28.37)]),
+        ("Karnali",   2, [(81.50,30.00), (81.55,29.70), (81.60,29.40), (81.72,29.10), (81.85,28.85), (81.90,28.60), (81.80,28.40), (81.65,28.20)]),
+        ("Bheri",     4, [(82.80,29.30), (82.45,28.90), (82.10,28.60), (81.75,28.30)]),
+        ("West Rapti",5, [(82.30,28.40), (82.15,28.30), (81.90,28.20), (81.75,28.15), (81.50,28.10)]),
+        ("Kaligandaki",2,[(83.72,28.95), (83.68,28.70), (83.60,28.45), (83.65,28.20), (83.80,27.95), (84.10,27.70), (84.30,27.55)]),
+        ("Marsyangdi",4, [(84.20,28.55), (84.35,28.25), (84.40,28.05), (84.40,27.90)]),
+        ("Trishuli",  4, [(85.37,28.10), (85.20,27.95), (85.10,27.75), (84.90,27.60), (84.50,27.55)]),
+        ("Narayani",  2, [(84.50,27.55), (84.45,27.35), (84.42,27.15), (84.42,27.00)]),
+        ("Bagmati",   5, [(85.37,27.75), (85.30,27.60), (85.25,27.40), (85.35,27.15), (85.60,27.00), (85.80,26.80), (85.95,26.60)]),
+        ("Sun Koshi", 4, [(86.00,28.00), (85.85,27.85), (85.75,27.70), (85.90,27.50), (86.15,27.35), (86.50,27.20), (86.80,26.90)]),
+        ("Arun",      4, [(87.30,28.10), (87.25,27.85), (87.20,27.60), (87.15,27.35), (87.10,27.05)]),
+        ("Tamor",     4, [(87.95,27.50), (87.75,27.35), (87.55,27.15), (87.30,26.90)]),
+        ("Saptakoshi",2, [(87.10,27.05), (87.00,26.90), (86.95,26.75), (86.95,26.55)]),
+        ("Mechi",     5, [(88.15,27.00), (88.10,26.75), (88.05,26.55), (88.00,26.40)]),
+    ]
+
     by_river: dict[tuple, list] = {}
     for r in ne["rivers"]:
         # Nepal's rivers are mostly tributaries in the Ganges basin; keep down to rank 10.
@@ -342,6 +363,10 @@ def build() -> None:
         line = [proj(lon, lat) for lon, lat in r["line"]]
         parts = clip_polyline(line, width, height)
         by_river.setdefault((r["name"], r["rank"]), []).extend(parts)
+    for name, rank, waypoints in NEPAL_RIVERS:
+        line = [proj(lon, lat) for lon, lat in waypoints]
+        parts = clip_polyline(line, width, height)
+        by_river.setdefault((name, rank), []).extend(parts)
     rivers = []
     for (name, rank), parts in by_river.items():
         for piece in join_lines(parts):
