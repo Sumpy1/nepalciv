@@ -12,7 +12,8 @@ import math
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
-from .yields import GDP_INDUSTRIES, INDUSTRIES, NATION, YIELDS, nation_yields, province_yields
+from .yields import (GDP_INDUSTRIES, GDP_YEAR, INDUSTRIES, NATION_EMPLOYED, NATION_GDP_USD,
+                     NATION_POP, PROVINCES, YIELDS, nation_yields, province_yields)
 
 REQUIRES = ["_world", "nepal_boundaries", "nepal_cities"]
 PRODUCES = ["cities.json", "nation.json"]
@@ -106,11 +107,31 @@ def build() -> None:
     for p in places:
         province_pop_total[p["province_code"]] = province_pop_total.get(p["province_code"], 0) + (p["population"] or 0)
 
+    # Each city's yields are its parent province's per-capita yields scaled by city population.
+    # (NLFS 2017/18 sector shares are published by province, not by city; this makes city yields
+    # consistent with the province totals the states file reports.)
+    def city_yields(pop: int, prov_code: str) -> dict:
+        p = PROVINCES.get(prov_code)
+        if not pop or not p:
+            return {k["key"]: None for k in YIELDS}
+        prov_emp = round(p["pop"] * 0.243)
+        if not prov_emp:
+            return {k["key"]: None for k in YIELDS}
+        pv = province_yields(prov_code)
+        city_emp = round(pop * 0.243)
+        return {
+            "food":       round(pv["food"] * city_emp / prov_emp),
+            "production": round(pv["production"] * city_emp / prov_emp),
+            "gold":       round(pv["gold"] * pop / p["pop"]),       # GDP by population share
+            "science":    round(pv["science"] * city_emp / prov_emp),
+            "culture":    round(pv["culture"] * city_emp / prov_emp),
+        }
+
     cities = []
     for p in places:
         x, y = proj(p["lon"], p["lat"])
         prov = province_by_code.get(p["province_code"], -1)
-        y_mix = province_yields(p["population"]) if p["population"] else {k["key"]: None for k in YIELDS}
+        y_mix = city_yields(p["population"] or 0, p["province_code"])
         cities.append({
             "id": p["id"],
             "name": p["name"],
@@ -131,7 +152,7 @@ def build() -> None:
             "unemployment": None,
             "rent_burden": None,
             "gdp": y_mix.get("gold"),
-            "gdp_year": 2023,
+            "gdp_year": GDP_YEAR,
             "growth": None,
             "growth_years": None,
             "counties": [],
@@ -160,8 +181,8 @@ def build() -> None:
     add_ranks(cities)
 
     nation = {
-        "population": NATION["population"],
-        "employed": NATION["employed"],
+        "population": NATION_POP,
+        "employed": NATION_EMPLOYED,
         "yields": nation_yields(),
         "jobs": {},
         "median_income": None,
@@ -169,8 +190,8 @@ def build() -> None:
         "home_value": None,
         "unemployment": None,
         "rent_burden": None,
-        "gdp": NATION["gdp"],
-        "gdp_year": NATION["gdp_year"],
+        "gdp": round(NATION_GDP_USD),
+        "gdp_year": GDP_YEAR,
         "growth": None,
         "growth_years": None,
     }
@@ -180,9 +201,9 @@ def build() -> None:
     write_web(
         "nation.json",
         {
-            "vintage": "CBS 2021 + World Bank 2023 (placeholders)",
-            "year": 2023,
-            "gdp_vintage": "World Bank WDI, 2023",
+            "vintage": "CBS 2021 census; NSO Nepal 2022/23 GPP",
+            "year": GDP_YEAR,
+            "gdp_vintage": "NSO Nepal Province Accounts, 2022/23 (converted at 132.5 NPR/USD)",
             "nation": nation,
             "yields": YIELDS,
             "industries": INDUSTRIES,
