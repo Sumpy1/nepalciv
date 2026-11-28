@@ -81,7 +81,7 @@ def check_world(r: Report, w) -> dict | None:
     if land_below:
         r.warn("world", f"{len(land_below)} land hexes below -200 m")
     # Cover values valid (0..11)
-    bad_cover = {c for c in w["cover"] if c not in (0, 1, 2, 3, 4, 5, 10, 11)}
+    bad_cover = {c for c in w["cover"] if c not in (0, 1, 2, 3, 4, 5, 9, 10, 11)}
     if bad_cover:
         r.warn("world", f"unexpected cover ids: {bad_cover}")
 

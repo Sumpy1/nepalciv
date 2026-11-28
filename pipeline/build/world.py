@@ -66,6 +66,7 @@ COVER = [
     (3, "forest_mixed", "Mid-hill forest", "#43703f", "Mean elevation 1500–3000 m (middle hills): temperate broadleaf and conifer forest."),
     (4, "scrub", "Alpine scrub", "#9fae7a", "Mean elevation 3000–4000 m: rhododendron scrub and alpine meadow."),
     (5, "grassland", "High pasture", "#a9b35a", "Mean elevation 4000–4500 m: high pasture (yak country)."),
+    (9, "urban", "Urban", "#8a8378", "Hex overlapping one of Nepal's 15 largest cities (Kathmandu Valley, Pokhara, Terai cities)."),
     (10, "barren", "Barren", "#bfae95", "Mean elevation 4500–5500 m: rock, scree and glacial moraine."),
     (11, "ice", "Snow & ice", "#e8eef2", "Mean elevation above 5500 m: permanent snow and ice."),
 ]
@@ -390,6 +391,30 @@ def build() -> None:
             if len(pts) >= 2:
                 rivers.append({"name": name, "rank": rank, "pts": [round(v, 1) for p in pts for v in p]})
 
+    # --- urban cells: Nepal's major cities (2021 pop > 150k) ----------------------
+    URBAN_CITIES = [
+        ("Kathmandu",     85.3591, 27.6966),
+        ("Pokhara",       83.9857, 28.1909),
+        ("Bharatpur",     84.4294, 27.6781),
+        ("Lalitpur",      85.3251, 27.6727),
+        ("Biratnagar",    87.2640, 26.4815),
+        ("Birgunj",       84.8800, 27.0040),
+        ("Butwal",        83.4480, 27.7000),
+        ("Nepalgunj",     81.6670, 28.1036),
+        ("Dharan",        87.2775, 26.8143),
+        ("Janakpur",      85.9225, 26.7088),
+        ("Hetauda",       85.0444, 27.4287),
+        ("Bhaktapur",     85.4280, 27.6722),
+        ("Dhangadhi",     80.5819, 28.7533),
+        ("Ghorahi",       82.4891, 28.0372),
+        ("Itahari",       87.2800, 26.6600),
+    ]
+    for _, lon, lat in URBAN_CITIES:
+        x, y = proj(lon, lat)
+        c = grid.cell_at(x, y)
+        if c >= 0 and owner[c] >= 0:
+            cover[c] = 9  # urban
+
     # --- synthetic per-cell land-cover percentages --------------------------------
     # Derived from the elevation band (same rule as `cover`) so the art picks the right texture
     # patches: Terai cells are heavily cropped, middle-hill cells are mostly forest, alpine cells
@@ -414,6 +439,8 @@ def build() -> None:
             pct["grass"][i] = 5
         elif cv == 11:  # Snow / ice
             pct["grass"][i] = 2
+        elif cv == 9:   # Urban
+            pct["developed"][i] = 72; pct["crop"][i] = 12; pct["forest"][i] = 10
 
     cover_table = [{"id": 0, "key": "none", "name": "None", "rule": "Water, foreign land or no elevation samples."}] + [
         {"id": cid, "key": key, "name": name, "color": color, "rule": rule}
