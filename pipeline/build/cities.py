@@ -234,7 +234,7 @@ def build() -> None:
     write_web(
         "nation.json",
         {
-            "vintage": "CBS 2021 census; NSO Nepal 2022/23 GPP",
+            "vintage": "NSO Nepal 2021 census; NSO RNA 2024/25 preliminary GVA",
             "year": GDP_YEAR,
             "gdp_vintage": "NSO Nepal Province Accounts, 2022/23 (converted at 132.5 NPR/USD)",
             "nation": nation,

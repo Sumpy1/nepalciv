@@ -272,7 +272,7 @@ def build() -> None:
             "unit": "USD / person", "format": "usd", "scale": "log",
             "domain": domain(gpp_per_cap), "ramp": RAMP_COOL_WARM, "higher_is": "good",
             "source": "nso_gpp",
-            "description": "Gross Provincial Product 2022/23 (NSO Nepal, converted at 132.5 NPR/USD) divided by province population. Bagmati leads at about $2,400; Karnali trails at about $900.",
+            "description": "Provincial Gross Value Added at current prices, FY 2024/25 preliminary (NSO Regional National Accounts 2081/82 BS), converted at 132.5 NPR/USD and divided by province population. Bagmati leads at about $2,440; Karnali trails at about $1,000.",
             "values": gpp_per_cap,
             "note": "Per-province.",
         },
@@ -531,7 +531,7 @@ def build() -> None:
     ]
 
     write_web("lenses.json", {
-        "vintage": "CBS Nepal 2021; NSO 2022/23; NLFS 2017/18; NDHS 2022; NPC MPI 2021; ETOPO1",
+        "vintage": "NSO Census 2021; NSO RNA 2024/25; NLFS 2017/18; NDHS 2022; NPC MPI 2021; ETOPO1",
         "groups": GROUPS,
         "lenses": lenses,
     })

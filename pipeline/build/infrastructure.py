@@ -14,7 +14,7 @@ from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "natural_earth_roads"]
+REQUIRES = ["_world", "natural_earth_roads", "nepal_doed", "nepal_ourairports"]
 PRODUCES = ["infrastructure.json"]
 
 # --- roads / rail: a polyline becomes a set of adjacent-hex links ----------------------------
@@ -138,6 +138,14 @@ def snap_to_cell(grid: HexGrid, owner: list[int], proj, lon: float, lat: float) 
 def build() -> None:
     world = load_interim("_world")
     ner = load_interim("natural_earth_roads")
+    try:
+        doed = load_interim("nepal_doed")
+    except FileNotFoundError:
+        doed = {"hydro": [], "solar": []}
+    try:
+        oair = load_interim("nepal_ourairports")
+    except FileNotFoundError:
+        oair = {"airports": []}
     proj = MapProjection(**world["projection"])
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
@@ -184,18 +192,70 @@ def build() -> None:
         pax = ENPLANEMENTS.get(a["id"], 0)
         airports.append({**a, "cell": c, "x": x, "y": y, "enplanements": pax,
                          "state": "", "year": AIR_YEAR})
+    # Add OurAirports entries that aren't already in the hand-curated list, scheduled only.
+    seen_coords = {(round(a["lon"], 2), round(a["lat"], 2)) for a in airports}
+    seen_cities = {a["city"].lower() for a in airports}
+    seen_icao = {a["id"] for a in airports}
+    for oa in oair.get("airports", []):
+        if not oa.get("scheduled"):
+            continue
+        key = (round(oa["lon"], 2), round(oa["lat"], 2))
+        if key in seen_coords:
+            continue
+        city = (oa.get("municipality") or "").strip()
+        if city.lower() in seen_cities:
+            continue
+        iata = (oa.get("iata") or "").strip() or oa["ident"][-3:]
+        if iata in seen_icao:
+            continue
+        c, x, y = snap_to_cell(grid, owner, proj, oa["lon"], oa["lat"])
+        if c < 0:
+            continue
+        airports.append({
+            "id": iata, "name": oa["name"], "city": city or oa["name"],
+            "lon": oa["lon"], "lat": oa["lat"],
+            "hub": "regional" if oa["kind"] in ("medium_airport", "large_airport") else "stol",
+            "rank": 30,
+            "cell": c, "x": x, "y": y, "enplanements": 0, "state": "", "year": AIR_YEAR,
+        })
+        seen_icao.add(iata); seen_coords.add(key); seen_cities.add(city.lower())
 
-    # power plants (ports field is left empty — Nepal is landlocked)
+    # Power plants. Start with the hand-curated 17 big ones; then merge every DoED
+    # plant ≥ 10 MW that has a parseable DMS coordinate and isn't already listed by name.
     plants = []
+    seen_names = set()
     for p in POWER_PLANTS:
         c, x, y = snap_to_cell(grid, owner, proj, p["lon"], p["lat"])
         if c < 0:
             continue
         plants.append({**p, "cell": c, "x": x, "y": y})
+        seen_names.add(p["name"].lower().split()[0])  # match on first word
+
+    def _fuzzy_match(name: str) -> bool:
+        words = name.lower().split()
+        return any(w in seen_names for w in words[:2])
+
+    for src, fuel, min_mw in [("hydro", "hydro", 10.0), ("solar", "solar", 1.0)]:
+        for p in doed.get(src, []):
+            cap = p.get("capacity_mw") or 0
+            lat, lon = p.get("lat"), p.get("lon")
+            if cap < min_mw or lat is None or lon is None:
+                continue
+            if _fuzzy_match(p["name"]):
+                continue
+            c, x, y = snap_to_cell(grid, owner, proj, lon, lat)
+            if c < 0:
+                continue
+            plants.append({
+                "name": p["name"], "mw": round(cap), "fuel": fuel,
+                "lon": lon, "lat": lat, "cell": c, "x": x, "y": y,
+                "river": p.get("river", ""), "developer": p.get("developer", ""),
+            })
+            seen_names.add(p["name"].lower().split()[0])
 
     print(f"    roads {len(road_links)} links, rail {len(rail_links)} links, airports {len(airports)}, plants {len(plants)}")
     write_web("infrastructure.json", {
-        "vintage": "Natural Earth 1:10m; CAAN airport list; WRI Global Power Plant DB 1.3.0",
+        "vintage": "Natural Earth 1:10m; CAAN + OurAirports; DoED operating-plants list",
         "roads": road_links,
         "rail": rail_links,
         "airports": airports,

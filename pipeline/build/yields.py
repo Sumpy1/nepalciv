@@ -57,7 +57,8 @@ PROVINCE_POP_2011 = {
 #   pop:        CBS 2021 National Population and Housing Census, final totals.
 #   area_km2:   Government of Nepal official province areas.
 #   literacy:   CBS 2021 census, literacy rate (population 5+), percent.
-#   gpp_npr_b:  NSO Nepal Province Accounts, Gross Provincial Product 2022/23, NPR billion.
+#   gpp_npr_b:  NSO Nepal Regional National Accounts 2024/25 preliminary (2081/82 BS),
+#               provincial Gross Value Added at current prices, NPR billion.
 #   shares:     NLFS 2017/18 employed by broad sector, by province (fractions summing ≈ 1).
 #                 agri = agriculture/forestry/fishing
 #                 prod = manufacturing/construction/mining/utilities
@@ -65,19 +66,19 @@ PROVINCE_POP_2011 = {
 #                 svc = education, health, public admin, professional
 PROVINCES: dict[str, dict] = {
     "1": {"name": "Koshi",         "pop": 4_961_412, "area_km2": 25_905, "literacy": 75.2,
-          "gpp_npr_b":  959, "shares": {"agri": 0.63, "prod": 0.11, "trade": 0.16, "svc": 0.10}},
+          "gpp_npr_b":  855, "shares": {"agri": 0.63, "prod": 0.11, "trade": 0.16, "svc": 0.10}},
     "2": {"name": "Madhesh",       "pop": 6_114_600, "area_km2":  9_661, "literacy": 63.0,
-          "gpp_npr_b":  732, "shares": {"agri": 0.72, "prod": 0.10, "trade": 0.11, "svc": 0.07}},
+          "gpp_npr_b":  708, "shares": {"agri": 0.72, "prod": 0.10, "trade": 0.11, "svc": 0.07}},
     "3": {"name": "Bagmati",       "pop": 6_084_042, "area_km2": 20_300, "literacy": 84.3,
-          "gpp_npr_b": 1944, "shares": {"agri": 0.39, "prod": 0.20, "trade": 0.26, "svc": 0.15}},
+          "gpp_npr_b": 1964, "shares": {"agri": 0.39, "prod": 0.20, "trade": 0.26, "svc": 0.15}},
     "4": {"name": "Gandaki",       "pop": 2_479_745, "area_km2": 21_773, "literacy": 83.0,
-          "gpp_npr_b":  513, "shares": {"agri": 0.61, "prod": 0.11, "trade": 0.18, "svc": 0.10}},
+          "gpp_npr_b":  483, "shares": {"agri": 0.61, "prod": 0.11, "trade": 0.18, "svc": 0.10}},
     "5": {"name": "Lumbini",       "pop": 5_124_225, "area_km2": 22_288, "literacy": 74.0,
-          "gpp_npr_b":  758, "shares": {"agri": 0.65, "prod": 0.12, "trade": 0.15, "svc": 0.08}},
+          "gpp_npr_b":  765, "shares": {"agri": 0.65, "prod": 0.12, "trade": 0.15, "svc": 0.08}},
     "6": {"name": "Karnali",       "pop": 1_694_889, "area_km2": 27_984, "literacy": 71.0,
-          "gpp_npr_b":  244, "shares": {"agri": 0.76, "prod": 0.06, "trade": 0.11, "svc": 0.07}},
+          "gpp_npr_b":  225, "shares": {"agri": 0.76, "prod": 0.06, "trade": 0.11, "svc": 0.07}},
     "7": {"name": "Sudurpashchim", "pop": 2_711_270, "area_km2": 19_539, "literacy": 72.6,
-          "gpp_npr_b":  394, "shares": {"agri": 0.70, "prod": 0.09, "trade": 0.13, "svc": 0.08}},
+          "gpp_npr_b":  378, "shares": {"agri": 0.70, "prod": 0.09, "trade": 0.13, "svc": 0.08}},
 }
 NATIONAL_EMPLOYMENT_RATE = 0.243  # NLFS 2017/18 employed / population aged 15+
 
