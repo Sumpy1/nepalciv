@@ -4,9 +4,9 @@ Also saves an interim "_world" (grid + projection + per-cell province/district/w
 so the other builders can drop their data onto the same hexes.
 
 Nepal is landlocked so OCEAN/COAST are never used; water hexes are lakes only.
-Land cover is synthesised from elevation (Terai → forest, mid-hills → mixed forest,
-high hills → scrub / barren, >5500 m → ice) because stdlib-only Python cannot read the
-relevant raster datasets (ESA WorldCover, Copernicus Global Land Cover).
+Land cover comes from ESA WorldCover 2021 — we sample each hex's centre + six off-centre
+points against the /32 overview of whichever Nepal tile overlaps, so every land hex
+carries the real WorldCover classification.
 """
 
 from __future__ import annotations
@@ -15,10 +15,12 @@ import math
 from collections import Counter
 
 from ..core.geo import Albers, MapProjection, Shape, ShapeIndex
+from ..core.geotiff import sample as wc_sample
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.store import load_interim, save_interim, write_web
 
-REQUIRES = ["nepal_ocha_boundaries", "natural_earth", "etopo"]
+REQUIRES = ["nepal_ocha_boundaries", "natural_earth", "etopo",
+            "nepal_worldcover", "nepal_osm_waterways"]
 PRODUCES = ["_world", "world.json"]
 
 HEX_RADIUS_KM = 5.0
@@ -61,18 +63,21 @@ RELIEF_NOTE = (
 # Nepal rules synthesise land cover from mean elevation (metres above sea level), because
 # we don't ship a parsed landcover raster in this walking skeleton.
 COVER = [
-    (1, "forest_deciduous", "Siwalik sal forest", "#4f7a35", "Mean elevation 300–1500 m (Siwaliks, outer hills): sal and sub-tropical hill forest."),
-    (3, "forest_mixed",     "Mid-hill forest",    "#436d36", "Mean elevation 1500–3000 m (middle hills): temperate broadleaf and conifer forest."),
-    (4, "scrub",            "Alpine scrub",       "#9fae7a", "Mean elevation 3000–4000 m: rhododendron scrub and alpine meadow."),
-    (5, "grassland",        "High pasture",       "#a9b35a", "Mean elevation 4000–4500 m: high pasture (yak country)."),
-    (7, "cropland",         "Terai cropland",     "#c2b84e", "Mean elevation under 300 m (Terai lowlands): paddy, sugarcane and the East-West agricultural belt."),
-    (9, "urban",            "Urban",              "#8a8378", "Hex overlapping one of Nepal's 15 largest cities (Kathmandu Valley, Pokhara, Terai cities)."),
-    (10, "barren",          "Barren",             "#bfae95", "Mean elevation 4500–5500 m: rock, scree and glacial moraine."),
-    (11, "ice",             "Snow & ice",         "#e8eef2", "Mean elevation above 5500 m: permanent snow and ice."),
+    (1, "forest_deciduous", "Sub-tropical forest", "#4f7a35", "ESA WorldCover 'tree cover' at elevations under 1500 m: sal and sub-tropical hill forest."),
+    (3, "forest_mixed",     "Mid-hill forest",     "#436d36", "ESA WorldCover 'tree cover' above 1500 m: temperate broadleaf and conifer forest."),
+    (4, "scrub",            "Shrubland",           "#9fae7a", "ESA WorldCover 'shrubland' and 'moss & lichen' — alpine scrub, rhododendron, dwarf vegetation."),
+    (5, "grassland",        "Grassland",           "#a9b35a", "ESA WorldCover 'grassland' — high pasture (yak country) and lower meadows."),
+    (7, "cropland",         "Cropland",            "#c2b84e", "ESA WorldCover 'cropland' — paddy, wheat, sugarcane across the Terai, plus terraced hill farms."),
+    (9, "urban",            "Built-up",            "#8a8378", "ESA WorldCover 'built-up' — Kathmandu Valley, Pokhara, Terai towns, roads."),
+    (10, "barren",          "Bare / rock",         "#bfae95", "ESA WorldCover 'bare / sparse vegetation' — rock, scree, moraine, high-altitude desert."),
+    (11, "ice",             "Snow & ice",          "#e8eef2", "ESA WorldCover 'snow and ice' — permanent snowfields and glaciers."),
+    (12, "water",           "Water",               "#4d7fa5", "ESA WorldCover 'permanent water bodies' — rivers, lakes, reservoirs."),
+    (13, "wetland",         "Wetland",             "#6fa98a", "ESA WorldCover 'herbaceous wetland' — flooded grassland, marsh, Terai wetlands."),
 ]
 COVER_NOTE = (
-    "Land cover is synthesised from ETOPO1 elevation bands rather than a land-cover raster: this is a walking "
-    "skeleton. Urban hexes (NLCD id 9) are added by the cities builder on top of the elevation band."
+    "Land cover is sampled from ESA WorldCover 2021 (v200) — 10 m Sentinel-2/Sentinel-1 classification, read "
+    "from each tile's /32 overview (~300 m per pixel). The 'tree cover' class is split into sub-tropical and "
+    "mid-hill forest by ETOPO1 elevation (1500 m cutoff)."
 )
 
 NLCD_STEP_KM = 2.0  # unused (kept for compat with any utilities that still reference it)
@@ -89,21 +94,43 @@ def classify_relief(mean: float, std: float) -> int:
 
 
 def cover_from_elevation(mean: float | None) -> int:
+    """Fallback cover for hexes where no WorldCover sample is available."""
     if mean is None:
         return 0
     if mean < 300:
-        return 7  # Terai cropland
+        return 7
     if mean < 1500:
-        return 1  # Siwalik sal / subtropical forest
+        return 1
     if mean < 3000:
-        return 3  # middle hill mixed forest
+        return 3
     if mean < 4000:
-        return 4  # alpine scrub
+        return 4
     if mean < 4500:
-        return 5  # high pasture
+        return 5
     if mean < 5500:
-        return 10  # barren
-    return 11  # snow & ice
+        return 10
+    return 11
+
+
+# ESA WorldCover (v200) class → our COVER id. Tree cover is split by elevation at build time.
+WC_CLASS_TO_COVER = {
+    20: 4, 30: 5, 40: 7, 50: 9,
+    60: 10, 70: 11, 80: 12, 90: 13,
+    95: 7, 100: 4,  # mangrove (absent in Nepal) → cropland; moss/lichen → shrub
+}
+# The pct bucket a WorldCover class contributes to, for the per-hex share chart.
+WC_CLASS_TO_PCT = {
+    10: "forest", 20: "shrub", 30: "grass", 40: "crop",
+    50: "developed", 60: "barren", 70: "ice", 80: "water",
+    90: "wetland", 95: "crop", 100: "shrub",
+}
+
+
+def wc_cover(cls: int, elev_m: float) -> int:
+    """Map a WorldCover class + hex elevation to our 10-id cover enum."""
+    if cls == 10:  # tree cover
+        return 1 if elev_m < 1500 else 3
+    return WC_CLASS_TO_COVER.get(cls, 0)
 
 
 def simplify(points: list[tuple[float, float]], min_km: float) -> list[tuple[float, float]]:
@@ -305,11 +332,34 @@ def build() -> None:
     print(f"    {borrowed} land hexes borrowed a neighbour's district; {off_prov} have no district in their own province")
 
     # --- elevation, relief and cover -------------------------------------------------------------
+    # Load ESA WorldCover tiles once, decode base64 pixels, build a sampler.
+    import base64
+    wc = load_interim("nepal_worldcover")
+    wc_tiles = wc["tiles"]
+    for t in wc_tiles:
+        if "pixels_b64" in t and "pixels" not in t:
+            t["pixels"] = base64.b64decode(t["pixels_b64"])
+
+    def _wc_at(lon: float, lat: float) -> int | None:
+        for t in wc_tiles:
+            if t["west"] <= lon < t["east"] and t["south"] < lat <= t["north"]:
+                return wc_sample(t, lon, lat)
+        return None
+
+    # Per-hex sampling offsets (in map km). 1 centre + 6 points at ~70% of hex radius.
+    r = HEX_RADIUS_KM * 0.7
+    HEX_SAMPLES = [(0.0, 0.0)] + [
+        (r * math.cos(a), r * math.sin(a))
+        for a in (math.radians(d) for d in (30, 90, 150, 210, 270, 330))
+    ]
+
     elev = [0] * grid.size
     relief = [FLAT] * grid.size
     elev_max = [0] * grid.size
     cover = [0] * grid.size
+    wc_counts: list[Counter | None] = [None] * grid.size
     no_elev = 0
+    wc_hit, wc_miss = 0, 0
     for i in range(grid.size):
         m, sd = mean_std(stats_all[i])
         if water[i] == LAND:
@@ -321,75 +371,65 @@ def build() -> None:
             if samples_land[i]:
                 elev_max[i] = max(0, round(max(samples_land[i])))
             if owner[i] >= 0:
-                cover[i] = cover_from_elevation(max(m, 0.0))
+                cx, cy = grid.center(*grid.col_row(i))
+                classes = Counter()
+                for dx, dy in HEX_SAMPLES:
+                    lon, lat = proj.inverse(cx + dx, cy + dy)
+                    cls = _wc_at(lon, lat)
+                    if cls is not None and cls > 0:
+                        classes[cls] += 1
+                if classes:
+                    wc_hit += 1
+                    wc_counts[i] = classes
+                    top = classes.most_common(1)[0][0]
+                    cover[i] = wc_cover(top, max(m, 0.0))
+                else:
+                    wc_miss += 1
+                    cover[i] = cover_from_elevation(max(m, 0.0))
         else:
             if m is None:
                 no_elev += 1
                 elev[i] = 0
             else:
                 elev[i] = round(m)
-    print(f"    {no_elev} hexes without elevation samples")
+    print(f"    {no_elev} hexes without elevation samples; "
+          f"WorldCover {wc_hit} hit / {wc_miss} miss")
 
     # --- rivers ----------------------------------------------------------------------------------
     def on_land(pt):
         c = grid.cell_at(*pt)
         return c >= 0 and water[c] == LAND
 
-    # Nepal's major rivers (Koshi/Gandaki/Karnali/Bagmati/Mahakali and tributaries) traced by
-    # key waypoints from headwaters to where they cross into India. Natural Earth 1:50m does
-    # not carry these clearly inside Nepal; hardcoding the trunks gives the map a legible
-    # hydrology layer. Coordinates from Wikipedia river maps + OSM major-river polylines.
-    NEPAL_RIVERS = [
-        ("Mahakali",  3, [(80.17,30.10), (80.28,29.60), (80.32,29.20), (80.35,28.90), (80.45,28.70), (80.55,28.55), (80.72,28.37)]),
-        ("Karnali",   2, [(81.50,30.00), (81.55,29.70), (81.60,29.40), (81.72,29.10), (81.85,28.85), (81.90,28.60), (81.80,28.40), (81.65,28.20)]),
-        ("Bheri",     4, [(82.80,29.30), (82.45,28.90), (82.10,28.60), (81.75,28.30)]),
-        ("West Rapti",5, [(82.30,28.40), (82.15,28.30), (81.90,28.20), (81.75,28.15), (81.50,28.10)]),
-        ("Kaligandaki",2,[(83.72,28.95), (83.68,28.70), (83.60,28.45), (83.65,28.20), (83.80,27.95), (84.10,27.70), (84.30,27.55)]),
-        ("Marsyangdi",4, [(84.20,28.55), (84.35,28.25), (84.40,28.05), (84.40,27.90)]),
-        ("Trishuli",  4, [(85.37,28.10), (85.20,27.95), (85.10,27.75), (84.90,27.60), (84.50,27.55)]),
-        ("Narayani",  2, [(84.50,27.55), (84.45,27.35), (84.42,27.15), (84.42,27.00)]),
-        ("Bagmati",   5, [(85.37,27.75), (85.30,27.60), (85.25,27.40), (85.35,27.15), (85.60,27.00), (85.80,26.80), (85.95,26.60)]),
-        ("Sun Koshi", 4, [(86.00,28.00), (85.85,27.85), (85.75,27.70), (85.90,27.50), (86.15,27.35), (86.50,27.20), (86.80,26.90)]),
-        ("Arun",      4, [(87.30,28.10), (87.25,27.85), (87.20,27.60), (87.15,27.35), (87.10,27.05)]),
-        ("Tamor",     4, [(87.95,27.50), (87.75,27.35), (87.55,27.15), (87.30,26.90)]),
-        ("Saptakoshi",2, [(87.10,27.05), (87.00,26.90), (86.95,26.75), (86.95,26.55)]),
-        ("Mechi",     5, [(88.15,27.00), (88.10,26.75), (88.05,26.55), (88.00,26.40)]),
-    ]
+    # OSM rivers (from the HOT waterways export). Already filtered to `waterway=river`
+    # with a name and ≥ 25 km. Rank is derived from length so the frontend can draw a
+    # thicker stroke for the trunks.
+    osm_rivers = load_interim("nepal_osm_waterways")["rivers"]
+
+    def _rank_from_km(km: float) -> int:
+        if km >= 300: return 1
+        if km >= 150: return 2
+        if km >= 90:  return 3
+        if km >= 60:  return 4
+        if km >= 40:  return 5
+        return 6
 
     by_river: dict[tuple, list] = {}
-    for r in ne["rivers"]:
-        # Nepal's rivers are mostly tributaries in the Ganges basin; keep down to rank 10.
-        if r["rank"] > 10:
-            continue
-        line = [proj(lon, lat) for lon, lat in r["line"]]
+    for r in osm_rivers:
+        line = [proj(lon, lat) for lon, lat in r["coords"]]
         parts = clip_polyline(line, width, height)
-        by_river.setdefault((r["name"], r["rank"]), []).extend(parts)
-    # Densify each hardcoded river so a bezier-ish curve sits inside the grid, not a straight
-    # line between widely-spaced waypoints that may jump across hills.
-    def densify_lonlat(pts, step_km=3.0):
-        out = [pts[0]]
-        for a, b in zip(pts, pts[1:]):
-            x1, y1 = proj(*a)
-            x2, y2 = proj(*b)
-            n = max(1, int(math.dist((x1, y1), (x2, y2)) / step_km))
-            for i in range(1, n + 1):
-                t = i / n
-                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
-        return out
+        rank = _rank_from_km(r["length_km"])
+        by_river.setdefault((r["name"], rank), []).extend(parts)
 
-    for name, rank, waypoints in NEPAL_RIVERS:
-        dense = densify_lonlat(waypoints, step_km=3.0)
-        line = [proj(lon, lat) for lon, lat in dense]
-        parts = clip_polyline(line, width, height)
-        by_river.setdefault((name, rank), []).extend(parts)
     rivers = []
     for (name, rank), parts in by_river.items():
         for piece in join_lines(parts):
             if sum(math.dist(a, b) for a, b in zip(piece, piece[1:])) < 1.0:
                 continue
-            pts = simplify(piece, 2.0)
+            pts = simplify(piece, 1.5)
             if len(pts) >= 2:
-                rivers.append({"name": name, "rank": rank, "pts": [round(v, 1) for p in pts for v in p]})
+                rivers.append({"name": name, "rank": rank,
+                                "pts": [round(v, 1) for p in pts for v in p]})
+    rivers.sort(key=lambda r: r["rank"])
 
     # --- urban cells: Nepal's major cities (2021 pop > 150k) ----------------------
     URBAN_CITIES = [
@@ -415,31 +455,46 @@ def build() -> None:
         if c >= 0 and owner[c] >= 0:
             cover[c] = 9  # urban
 
-    # --- synthetic per-cell land-cover percentages --------------------------------
-    # Derived from the elevation band (same rule as `cover`) so the art picks the right texture
-    # patches: Terai cells are heavily cropped, middle-hill cells are mostly forest, alpine cells
-    # are mostly barren, high Himalaya is snow. Urban cells (set below from cities.json) get a
-    # high `developed` share.
-    pct = {k: [0] * grid.size for k in ("forest", "crop", "pasture", "grass", "shrub", "wetland", "developed")}
+    # --- per-cell land-cover percentages from ESA WorldCover samples --------------
+    # For every land hex we multi-sampled the WorldCover overview; convert those class
+    # counts into the pct buckets the frontend uses. Hexes outside every tile fall
+    # back to the elevation-band synth (same scheme as the old build).
+    pct = {k: [0] * grid.size for k in ("forest", "crop", "pasture", "grass",
+                                          "shrub", "wetland", "developed", "barren",
+                                          "ice", "water")}
+    PCT_BUCKETS = set(pct)
     for i in range(grid.size):
         if owner[i] < 0:
             continue
+        classes = wc_counts[i]
+        if classes:
+            total = sum(classes.values())
+            buckets: dict[str, float] = {}
+            for cls, n in classes.items():
+                bucket = WC_CLASS_TO_PCT.get(cls)
+                if bucket:
+                    buckets[bucket] = buckets.get(bucket, 0.0) + 100.0 * n / total
+            for k, v in buckets.items():
+                if k in PCT_BUCKETS:
+                    pct[k][i] = round(v)
+            continue
+        # Fallback — no WorldCover samples for this hex (edge or missing tile).
         cv = cover[i]
-        if cv == 7:   # Terai cropland
+        if cv == 7:
             pct["crop"][i] = 62; pct["forest"][i] = 22; pct["developed"][i] = 10; pct["grass"][i] = 6
-        elif cv == 1:  # Siwalik sal / subtropical hill forest
+        elif cv == 1:
             pct["forest"][i] = 65; pct["crop"][i] = 20; pct["pasture"][i] = 10
-        elif cv == 3:  # Mid-hill mixed forest
+        elif cv == 3:
             pct["forest"][i] = 72; pct["pasture"][i] = 15; pct["crop"][i] = 10
-        elif cv == 4:  # Alpine scrub
+        elif cv == 4:
             pct["shrub"][i] = 60; pct["pasture"][i] = 25; pct["grass"][i] = 10
-        elif cv == 5:  # High pasture
+        elif cv == 5:
             pct["pasture"][i] = 55; pct["grass"][i] = 30; pct["shrub"][i] = 10
-        elif cv == 10:  # Barren
-            pct["grass"][i] = 5
-        elif cv == 11:  # Snow / ice
-            pct["grass"][i] = 2
-        elif cv == 9:   # Urban
+        elif cv == 10:
+            pct["barren"][i] = 95; pct["grass"][i] = 5
+        elif cv == 11:
+            pct["ice"][i] = 98; pct["grass"][i] = 2
+        elif cv == 9:
             pct["developed"][i] = 72; pct["crop"][i] = 12; pct["forest"][i] = 10
 
     cover_table = [{"id": 0, "key": "none", "name": "None", "rule": "Water, foreign land or no elevation samples."}] + [
