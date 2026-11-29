@@ -16,7 +16,7 @@ from .yields import (NATION_EMPLOYED, NATION_HOME_VALUE, NATION_MEDIAN_RENT,
                      NATIONAL_EMPLOYMENT_RATE, PROVINCE_POP_2011, PROVINCES, UNEMP_BY_PROV,
                      YIELDS, home_value_for_city, income_per_hh, province_yields)
 
-REQUIRES = ["_world", "nepal_boundaries"]
+REQUIRES = ["_world", "nepal_ocha_boundaries"]
 PRODUCES = ["states.json"]
 
 MIN_LABEL_KM, MAX_LABEL_KM = 20.0, 60.0
@@ -80,7 +80,7 @@ def _nudge(label, code):
 
 def build() -> None:
     world = load_interim("_world")
-    gadm = load_interim("nepal_boundaries")
+    gadm = load_interim("nepal_ocha_boundaries")
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
     names = {p["code"]: p for p in gadm["provinces"]}

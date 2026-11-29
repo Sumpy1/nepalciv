@@ -18,7 +18,7 @@ from ..core.geo import Albers, MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.store import load_interim, save_interim, write_web
 
-REQUIRES = ["nepal_boundaries", "natural_earth", "etopo"]
+REQUIRES = ["nepal_ocha_boundaries", "natural_earth", "etopo"]
 PRODUCES = ["_world", "world.json"]
 
 HEX_RADIUS_KM = 5.0
@@ -187,7 +187,7 @@ def majority(values: list, centre) -> object:
 
 
 def build() -> None:
-    bounds = load_interim("nepal_boundaries")
+    bounds = load_interim("nepal_ocha_boundaries")
     ne = load_interim("natural_earth")
     etopo = load_interim("etopo")
 

@@ -30,7 +30,7 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 from .yields import PROVINCES
 
-REQUIRES = ["_world", "nepal_boundaries"]
+REQUIRES = ["_world", "nepal_ocha_boundaries"]
 PRODUCES = ["trade.json"]
 
 

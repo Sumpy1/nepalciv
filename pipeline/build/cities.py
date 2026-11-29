@@ -19,7 +19,7 @@ from .yields import (GDP_INDUSTRIES, GDP_YEAR, INDUSTRIES, NATION_EMPLOYED, NATI
                      gdp_by_industry, home_value_for_city, income_per_hh, nation_yields,
                      province_yields)
 
-REQUIRES = ["_world", "nepal_boundaries", "nepal_cities"]
+REQUIRES = ["_world", "nepal_ocha_boundaries", "nepal_cities"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -100,7 +100,7 @@ def add_ranks(cities: list[dict]) -> None:
 
 def build() -> None:
     world = load_interim("_world")
-    gadm = load_interim("nepal_boundaries")
+    gadm = load_interim("nepal_ocha_boundaries")
     places = load_interim("nepal_cities")["cities"]
     proj = MapProjection(**world["projection"])
     grid = HexGrid(**world["grid"])

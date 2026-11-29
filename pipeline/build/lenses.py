@@ -19,7 +19,7 @@ from .census import (BUDDHIST_BY_PROV, CHILD_MARRIAGE_BY_PROV, DALIT_SHARE_BY_PR
                      REMITTANCE_HH_BY_PROV, SEX_RATIO_BY_PROV, districts_by_name, match)
 from .yields import NPR_PER_USD, PROVINCES
 
-REQUIRES = ["_world", "nepal_boundaries"]
+REQUIRES = ["_world", "nepal_ocha_boundaries", "nepal_census_long"]
 PRODUCES = ["lenses.json"]
 
 GROUPS = [
@@ -59,7 +59,8 @@ def domain(values):
 
 def build() -> None:
     world = load_interim("_world")
-    gadm = load_interim("nepal_boundaries")
+    gadm = load_interim("nepal_ocha_boundaries")
+    census = load_interim("nepal_census_long")
     owner = world["owner"]
     size = world["grid"]["cols"] * world["grid"]["rows"]
     province_codes = world["states"]
@@ -70,11 +71,30 @@ def build() -> None:
     cbs_index = districts_by_name()
     gadm_districts = gadm["districts"]
     dist_record_by_index = [None] * len(district_gids)
+    dist_name_by_index = [None] * len(district_gids)
     for i, gid in enumerate(district_gids):
         # find the gadm district by matching gid, then look up CBS by name
         gd = next((d for d in gadm_districts if d["gid"] == gid), None)
         if gd:
             dist_record_by_index[i] = match(gd["name"], cbs_index)
+            dist_name_by_index[i] = gd["name"]
+
+    # Per-district census look-ups, keyed by district name (OCHA spelling).
+    cf = census["cooking_fuel"]
+    fac = census["facility"]
+    toi = census["toilet"]
+    lig = census["lighting"]
+    wat = census["water"]
+    demo = census["sex"]
+    abr = census["absent_abroad"]
+
+    def _share(table: dict, name: str, part: str, whole: str = "total"):
+        rec = table.get(name) or {}
+        tot = rec.get(whole) or 0
+        if not tot:
+            return None
+        v = rec.get(part) or 0
+        return round(v / tot, 4)
 
     world_json = json.loads((WEB_DATA / "world.json").read_text())
     elev_cells = world_json["elev"]
@@ -91,6 +111,20 @@ def build() -> None:
                 v = get_value(rec)
                 if v is not None:
                     vals[i] = v
+        return vals
+
+    def per_district_name(get_value):
+        """Per-hex array using the hex's district NAME (OCHA spelling)."""
+        vals = [None] * size
+        for i in range(size):
+            if owner[i] < 0 or county[i] < 0:
+                continue
+            name = dist_name_by_index[county[i]]
+            if name is None:
+                continue
+            v = get_value(name)
+            if v is not None:
+                vals[i] = v
         return vals
 
     def per_province(get_value):
@@ -125,6 +159,40 @@ def build() -> None:
     literacy = per_district(lambda r: round(r["literacy"] / 100, 4))
     poverty  = per_district(lambda r: round(r["mpi"] / 100, 4) if r.get("mpi") is not None else None)
     pop_absolute = per_district(lambda r: r["pop"])
+
+    # ---- New per-district lenses from NSO census 2021 long-form ---------------
+    lpg_share       = per_district_name(lambda n: _share(cf, n, "lpg"))
+    wood_share      = per_district_name(lambda n: _share(cf, n, "wood"))
+    electric_cook   = per_district_name(lambda n: _share(cf, n, "electric"))
+    internet_hh     = per_district_name(lambda n: _share(fac, n, "internet"))
+    def _mobile(name):
+        r = fac.get(name) or {}
+        t = r.get("total") or 0
+        if not t:
+            return None
+        return round(max(r.get("mobile") or 0, r.get("mobile_multi") or 0) / t, 4)
+    mobile_hh       = per_district_name(_mobile)
+    computer_hh     = per_district_name(lambda n: _share(fac, n, "computer"))
+    tv_hh           = per_district_name(lambda n: _share(fac, n, "tv"))
+    refrigerator_hh = per_district_name(lambda n: _share(fac, n, "refrigerator"))
+    motorcycle_hh   = per_district_name(lambda n: _share(fac, n, "motorcycle"))
+    flush_toilet    = per_district_name(lambda n: _share(toi, n, "flush"))
+    no_toilet       = per_district_name(lambda n: _share(toi, n, "none"))
+    tap_water       = per_district_name(lambda n: _share(wat, n, "tap"))
+    hh_electricity  = per_district_name(lambda n: _share(lig, n, "electric"))
+
+    def _abs_share(name):
+        d = demo.get(name); a = abr.get(name)
+        if not d or not a:
+            return None
+        pop = d.get("total") or 0
+        if not pop:
+            return None
+        return round((a.get("total") or 0) / pop, 4)
+
+    abroad_share = per_district_name(_abs_share)
+    growth_rate  = per_district_name(lambda n: (demo.get(n) or {}).get("growth_rate"))
+    hhsize       = per_district_name(lambda n: (demo.get(n) or {}).get("avg_hhsize"))
 
     # Per-province lenses --------------------------------------------------------
     gpp_per_cap = per_province(lambda p: round(p["gpp_npr_b"] * 1e9 / NPR_PER_USD / p["pop"], 1))
@@ -227,13 +295,121 @@ def build() -> None:
             "note": "Per-province.",
         },
         {
-            "id": "internet", "group": "knowledge", "name": "Internet use", "icon": "l-knowledge", "emoji": "📶",
-            "unit": "share of adults", "format": "pct", "scale": "linear",
-            "domain": domain(internet), "ramp": RAMP_PURPLE, "higher_is": "neutral",
-            "source": "ndhs_2022",
-            "description": "Share of women 15-49 who have ever used the internet, by province (NDHS 2022; a stand-in for broader adult internet use).",
-            "values": internet,
-            "note": "Per-province.",
+            "id": "internet", "group": "knowledge", "name": "Households with internet", "icon": "l-knowledge", "emoji": "📶",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(internet_hh), "ramp": RAMP_PURPLE, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households reporting a fixed or mobile internet connection in the 2021 census (Hhld10). Kathmandu 78%, Humla 4%.",
+            "values": internet_hh,
+            "note": "Per-district.",
+        },
+        {
+            "id": "mobile_phone", "group": "knowledge", "name": "Households with a mobile phone", "icon": "l-knowledge", "emoji": "📱",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(mobile_hh), "ramp": RAMP_TEAL, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households with at least one mobile phone (NSO 2021 Hhld10).",
+            "values": mobile_hh,
+            "note": "Per-district.",
+        },
+        {
+            "id": "computer_hh", "group": "knowledge", "name": "Households with a computer", "icon": "l-knowledge", "emoji": "💻",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(computer_hh), "ramp": RAMP_COOL_WARM, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households with a desktop or laptop (NSO 2021 Hhld10).",
+            "values": computer_hh,
+            "note": "Per-district.",
+        },
+        {
+            "id": "refrigerator", "group": "life", "name": "Households with a refrigerator", "icon": "l-life", "emoji": "🧊",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(refrigerator_hh), "ramp": RAMP_TEAL, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Fridge ownership — a steady proxy for grid reliability + buying power (NSO 2021 Hhld10).",
+            "values": refrigerator_hh,
+            "note": "Per-district.",
+        },
+        {
+            "id": "motorcycle", "group": "life", "name": "Households with a motorcycle", "icon": "l-life", "emoji": "🛵",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(motorcycle_hh), "ramp": RAMP_RED, "higher_is": "neutral",
+            "source": "nso_census_2021",
+            "description": "Motorcycle / scooter ownership — the main private vehicle in Nepal (NSO 2021 Hhld10).",
+            "values": motorcycle_hh,
+            "note": "Per-district.",
+        },
+        {
+            "id": "lpg_cook", "group": "life", "name": "Cooking with LPG", "icon": "l-life", "emoji": "🔥",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(lpg_share), "ramp": RAMP_COOL_WARM, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households using LPG cylinders as the main cooking fuel (NSO 2021 Hhld07). Urban Terai and Kathmandu Valley lead; the high mountains still cook with wood.",
+            "values": lpg_share,
+            "note": "Per-district.",
+        },
+        {
+            "id": "wood_cook", "group": "life", "name": "Cooking with firewood", "icon": "l-life", "emoji": "🪵",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(wood_share), "ramp": RAMP_EARTH, "higher_is": "bad",
+            "source": "nso_census_2021",
+            "description": "Share of households whose main cooking fuel is firewood — a strong marker of forest pressure and indoor air pollution (NSO 2021 Hhld07).",
+            "values": wood_share,
+            "note": "Per-district. Humla 98%, Kathmandu 2%.",
+        },
+        {
+            "id": "flush_toilet", "group": "life", "name": "Flush toilet", "icon": "l-life", "emoji": "🚽",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(flush_toilet), "ramp": RAMP_TEAL, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households with a flush toilet (connected to a septic tank or sewer) — NSO 2021 Hhld09.",
+            "values": flush_toilet,
+            "note": "Per-district.",
+        },
+        {
+            "id": "no_toilet", "group": "life", "name": "No toilet", "icon": "l-life", "emoji": "🚻",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(no_toilet), "ramp": RAMP_RED, "higher_is": "bad",
+            "source": "nso_census_2021",
+            "description": "Share of households with no toilet of any kind — practising open defecation (NSO 2021 Hhld09). Nepal declared itself open-defecation-free in 2019, but residual cases remain in the far-western hills.",
+            "values": no_toilet,
+            "note": "Per-district.",
+        },
+        {
+            "id": "tap_water", "group": "life", "name": "Piped tap water", "icon": "l-life", "emoji": "🚰",
+            "unit": "share of households", "format": "pct", "scale": "linear",
+            "domain": domain(tap_water), "ramp": RAMP_TEAL, "higher_is": "good",
+            "source": "nso_census_2021",
+            "description": "Share of households whose main drinking-water source is a piped tap, private or shared (NSO 2021 Hhld06).",
+            "values": tap_water,
+            "note": "Per-district.",
+        },
+        {
+            "id": "abroad", "group": "people", "name": "Working abroad", "icon": "l-people", "emoji": "✈️",
+            "unit": "share of population", "format": "pct", "scale": "linear",
+            "domain": domain(abroad_share), "ramp": RAMP_PURPLE, "higher_is": "neutral",
+            "source": "nso_census_2021",
+            "description": "People counted as absent abroad on census night, as a share of the district's reported population (NSO 2021 Hhld19). Gulf states and Malaysia dominate; Kathmandu also sends students to the US, UK and Australia.",
+            "values": abroad_share,
+            "note": "Per-district.",
+        },
+        {
+            "id": "growth", "group": "people", "name": "Population growth 2011–21", "icon": "l-people", "emoji": "📈",
+            "unit": "annualised %", "format": "float", "scale": "linear",
+            "domain": domain(growth_rate), "ramp": RAMP_COOL_WARM, "higher_is": "neutral",
+            "source": "nso_census_2021",
+            "description": "Annual population growth between the 2011 and 2021 censuses, computed by NSO. Urban districts (Rupandehi, Kathmandu, Bhaktapur) expand; mountain districts (Manang, Mustang, Dolpa, Humla) shrink.",
+            "values": growth_rate,
+            "note": "Per-district.",
+        },
+        {
+            "id": "hhsize", "group": "life", "name": "Average household size", "icon": "l-life", "emoji": "👨‍👩‍👧",
+            "unit": "people / household", "format": "float", "scale": "linear",
+            "domain": domain(hhsize), "ramp": RAMP_GREEN, "higher_is": "neutral",
+            "source": "nso_census_2021",
+            "description": "Average number of people per household (NSO 2021 Indv01). Kathmandu 3.8; Madhesh 5.1 — large joint families persist in the Terai.",
+            "values": hhsize,
+            "note": "Per-district.",
         },
         {
             "id": "agri_share", "group": "prosperity", "name": "Agricultural employment", "icon": "l-land", "emoji": "🌾",
